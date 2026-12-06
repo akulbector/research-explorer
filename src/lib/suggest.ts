@@ -99,6 +99,7 @@ From the categories and the papers the person liked, uploaded or disliked, sugge
 2. Adjustments to existing categories: keywords to add or remove, a sharper description, or better queries, when the liked and disliked papers show that the current settings miss what they like or include what they dislike. Zero is fine.
 3. Placements for the papers listed under self_added. These are papers the person added on their own. Each one should be an example of the category it fits best. Check each current placement; give a placement for every paper whose placement is missing, wrong, or was made automatically ("by": "auto"). Skip papers placed by the person ("by": "you"). Use category_id null when no existing category fits, and in that case cover the paper with a new category that lists its key in example_keys.
 Do not repeat a suggestion listed under previous_suggestions unless new evidence supports it.
+If last_run is set, no paper has a reacted_at later than last_run.at, and no placement has "by": "auto", nothing has changed: do not post anything.
 
 Query syntax:
 - arXiv: fields ti:, abs:, all:, cat: (e.g. cat:stat.ML, cat:q-bio.NC); operators AND, OR, ANDNOT; parentheses; quoted phrases like abs:"causal discovery". Use null when arXiv has little on the topic.
@@ -129,6 +130,7 @@ export async function agentContext() {
   );
   return {
     instructions: AGENT_INSTRUCTIONS,
+    last_run: await lastAgentRun(),
     categories: cats.map((c) => ({
       id: c.id,
       name: c.name,
