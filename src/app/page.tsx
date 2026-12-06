@@ -2,18 +2,22 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PaperCard } from "@/components/paper-card";
+import { useOwner } from "@/lib/owner";
 import type { Category, FeedResponse, Mode, Paper } from "@/lib/types";
 
 const MODES: { id: Mode; label: string; hint: string }[] = [
   { id: "new", label: "New", hint: "Last 7 days" },
   { id: "classics", label: "Classics", hint: "Most cited" },
-  { id: "timemachine", label: "Time machine", hint: "A random year" },
+  { id: "timemachine", label: "Time machine", hint: "A random year, picked each day" },
   { id: "rising", label: "Rising", hint: "Last 3 years" },
   { id: "rabbithole", label: "Rabbit hole", hint: "Citations of your likes" },
   { id: "foryou", label: "For you", hint: "Recommended" },
 ];
 
-type Params = { mode: Mode; cat: string; sort: string; seed: string; year: string; seedKey: string };
+// Fetched once a day by the scheduled cloud task. The feed only shows the saved lists.
+const DAILY: Mode[] = ["classics", "rising", "timemachine"];
+
+type Params = { mode: Mode; cat: string; sort: string; seedKey: string };
 
 function readParams(): Params {
   const u = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
@@ -21,8 +25,6 @@ function readParams(): Params {
     mode: (u.get("mode") as Mode) || "new",
     cat: u.get("cat") || "all",
     sort: u.get("sort") || "",
-    seed: u.get("seed") || "0",
-    year: u.get("year") || "",
     seedKey: u.get("seedKey") || "",
   };
 }
@@ -33,8 +35,8 @@ export default function Feed() {
   const [data, setData] = useState<FeedResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [yearInput, setYearInput] = useState("");
   const reqId = useRef(0);
+  const owner = useOwner();
 
   useEffect(() => {
     // Read the URL after mount so server and client render the same markup.
@@ -53,10 +55,6 @@ export default function Feed() {
     q.set("mode", p.mode);
     if (p.cat !== "all") q.set("cat", p.cat);
     if (p.sort) q.set("sort", p.sort);
-    if (p.mode === "timemachine") {
-      if (p.year) q.set("year", p.year);
-      else q.set("seed", p.seed);
-    }
     if (p.mode === "rabbithole" && p.seedKey) q.set("seedKey", p.seedKey);
     window.history.replaceState(null, "", `/?${q.toString()}`);
     try {
@@ -65,7 +63,6 @@ export default function Feed() {
       if (id !== reqId.current) return;
       if (!res.ok) throw new Error(body.error ?? `Request failed (${res.status})`);
       setData(body);
-      if (body.year) setYearInput(String(body.year));
     } catch (e) {
       if (id === reqId.current) setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -92,7 +89,7 @@ export default function Feed() {
             key={m.id}
             className={`tab${params.mode === m.id ? " active" : ""}`}
             title={m.hint}
-            onClick={() => set({ mode: m.id, sort: "", year: "", seedKey: "" })}
+            onClick={() => set({ mode: m.id, sort: "", seedKey: "" })}
           >
             {m.label}
           </button>
@@ -125,26 +122,6 @@ export default function Feed() {
           </select>
         ) : null}
 
-        {params.mode === "timemachine" ? (
-          <>
-            <button className="btn" onClick={() => set({ year: "", seed: String(Number(params.seed) + 1) })}>
-              Another year
-            </button>
-            <form
-              className="row"
-              onSubmit={(e) => {
-                e.preventDefault();
-                set({ year: yearInput });
-              }}
-            >
-              <input type="number" min={1900} max={new Date().getFullYear()} value={yearInput} onChange={(e) => setYearInput(e.target.value)} aria-label="Year" />
-              <button className="btn" type="submit">
-                Go
-              </button>
-            </form>
-          </>
-        ) : null}
-
         {params.mode === "rabbithole" && data?.seeds?.length ? (
           <select value={params.seedKey} onChange={(e) => set({ seedKey: e.target.value })} aria-label="Starting paper">
             <option value="">Your 3 most recent likes</option>
@@ -156,9 +133,16 @@ export default function Feed() {
           </select>
         ) : null}
 
-        <button className="btn" onClick={() => load(params)} disabled={loading}>
-          Refresh
-        </button>
+        {DAILY.includes(params.mode) ? null : (
+          <button
+            className="btn"
+            onClick={() => load(params)}
+            disabled={loading || owner !== true}
+            title={owner === false ? "Sign in to use this" : undefined}
+          >
+            Refresh
+          </button>
+        )}
       </div>
 
       {data?.mode === "timemachine" && data.year ? <h2 style={{ marginTop: 8 }}>{data.year}</h2> : null}
@@ -173,9 +157,12 @@ export default function Feed() {
       ) : data ? (
         <>
           {data.info ? <p className="info">{data.info}</p> : null}
+          {data.loadedAt && (DAILY.includes(data.mode) || owner === false) ? (
+            <p className="info">Fetched {new Date(data.loadedAt).toLocaleString()}.</p>
+          ) : null}
           {data.papers.length === 0 ? <p className="muted">No papers here yet.</p> : null}
           {data.papers.map((p) => (
-            <PaperCard key={p.key} paper={p} onRabbitHole={rabbitHole} />
+            <PaperCard key={p.key} paper={p} onRabbitHole={rabbitHole} canAct={owner === true} />
           ))}
         </>
       ) : null}

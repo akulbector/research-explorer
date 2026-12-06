@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { agentAuthorized, fail } from "@/lib/http";
+import { DAILY_MODES } from "@/lib/daily";
 import { agentContext } from "@/lib/suggest";
 
 export const runtime = "nodejs";
@@ -10,7 +11,11 @@ export async function GET(req: Request) {
   try {
     const ctx = await agentContext();
     const origin = new URL(req.url).origin;
-    return NextResponse.json({ ...ctx, post_suggestions_to: `${origin}/api/agent/suggestions` });
+    return NextResponse.json({
+      ...ctx,
+      refresh_urls: DAILY_MODES.map((m) => `${origin}/api/agent/refresh?mode=${m}`),
+      post_suggestions_to: `${origin}/api/agent/suggestions`,
+    });
   } catch (e) {
     return fail(e);
   }

@@ -92,6 +92,8 @@ input[type="number"] { width: 90px; }
 .field input, .field textarea { width: 100%; }
 .drop { display: block; border: 2px dashed var(--line); border-radius: 12px; padding: 18px; text-align: center; color: var(--muted); cursor: pointer; }
 .drop.over { border-color: var(--accent); color: var(--accent); }
+.drop.disabled { opacity: 0.5; cursor: default; }
+textarea:disabled, select:disabled { opacity: 0.6; }
 .login { max-width: 360px; margin: 18vh auto; display: flex; flex-direction: column; gap: 12px; padding: 0 16px; }
 .spinner { color: var(--muted); padding: 24px 0; }
 details summary { cursor: pointer; color: var(--muted); }

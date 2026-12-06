@@ -242,7 +242,7 @@ async function modeTimeMachine(ctx: Ctx): Promise<Partial<FeedResponse>> {
   return {
     year: y,
     papers,
-    info: papers.length < 10 ? `Not much indexed for ${y} in these categories. Try another year.` : `The most-cited papers from ${y} in your categories.`,
+    info: papers.length < 10 ? `Not much indexed for ${y} in these categories.` : `The most-cited papers from ${y} in your categories.`,
   };
 }
 

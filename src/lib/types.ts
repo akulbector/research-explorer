@@ -52,6 +52,8 @@ export type FeedResponse = {
   warnings: string[];
   year?: number;
   seeds?: { key: string; title: string }[];
+  /** When the owner last loaded this list. Set on lists served from the saved copy. */
+  loadedAt?: string;
 };
 
 const ACCENTS: Record<string, Record<string, string>> = {

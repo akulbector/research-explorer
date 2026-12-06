@@ -4,8 +4,9 @@ These steps are for a Claude Code session running in a cloud environment with th
 
 ## What the review does
 
-The app is deployed at `https://research-explorer-feed.vercel.app`. Two endpoints serve the review. Both require the header `Authorization: Bearer <AGENT_TOKEN>`:
+The app is deployed at `https://research-explorer-feed.vercel.app`. Three endpoints serve the review. All three require the header `Authorization: Bearer <AGENT_TOKEN>`:
 
+- `POST /api/agent/refresh?mode=classics` (also `rising` and `timemachine`) fetches that mode's daily lists from OpenAlex and saves them. The feed shows only these saved lists, so the task must call all three on every run. The context response lists the three URLs in `refresh_urls`, and its instructions tell the task to call them first.
 - `GET /api/agent/context` returns instructions, the categories, the papers the owner added with their current placements, liked and disliked papers, previous suggestions, the last run, and the URL to post results to.
 - `POST /api/agent/suggestions` stores the review. Placements take effect right away, except ones the owner set by hand. New categories and changes to categories wait in the Library page until the owner accepts or dismisses them.
 
@@ -38,12 +39,12 @@ The code is in `src/lib/suggest.ts` (`AGENT_INSTRUCTIONS`, `SuggestionsInput`) a
      ```text
      Review my Research Explorer library.
      1. GET https://research-explorer-feed.vercel.app/api/agent/context (the environment adds the Authorization header).
-     2. Follow the "instructions" field in the response, using the categories and papers it contains.
+     2. Follow the "instructions" field in the response, using the categories and papers it contains. Its first step, calling every URL in "refresh_urls", applies on every run.
      3. If there is anything to place or suggest, POST the JSON to the "post_suggestions_to" URL with Content-Type: application/json. If the instructions say nothing has changed, post nothing.
      4. Reply with one or two sentences on what you posted.
      ```
 
-6. Run the task once with `fire_trigger`. When it finishes, check that `last_run` in `/api/agent/context` shows the new run. If the run posted nothing, `last_run` stays unchanged; that is correct when the library has not changed.
+6. Run the task once with `fire_trigger`. When it finishes, check that the Classics, Rising and Time machine tabs on the site show lists with today's date, and that `last_run` in `/api/agent/context` shows the new run. If the run posted no suggestions, `last_run` stays unchanged; that is correct when the library has not changed.
 7. Tell the owner the task's name and schedule, and that results appear on the Library page.
 
 ## Other open items

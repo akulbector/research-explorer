@@ -6,10 +6,16 @@ A personal research feed. It pulls papers from arXiv, OpenAlex and Semantic Scho
 
 - **New**: the last 7 days. arXiv (one combined query over every category's arXiv query) plus recent OpenAlex works, ranked by fit to your taste profile, with Hugging Face upvotes and Bluesky engagement. Can also sort by buzz.
 - **Classics**: the most-cited OpenAlex works in each category, with no date filter. Papers are ranked within their category, so large fields don't crowd out small ones. Papers you have reacted to are skipped.
-- **Time machine**: the most-cited works from one random year (repeatable per day; "Another year" rerolls), or a year you pick.
+- **Time machine**: the most-cited works from one year, picked at random each day.
 - **Rising**: works from the last 3 years ranked by citations per year since publication.
 - **Rabbit hole**: references and citations of the papers you liked, from Semantic Scholar. Papers connected to several of your likes rank higher.
 - **For you**: Semantic Scholar recommendations from your likes and dislikes.
+
+Classics, Rising and Time machine are fetched once a day by the scheduled Claude review (see below). The feed only shows those saved lists and never queries OpenAlex for them on demand.
+
+## Access
+
+Anyone can open the site and read the feeds, library and categories. The buttons are disabled until you sign in with `APP_PASSWORD`. Visitors see the lists you last loaded and never trigger requests to the paper sources; every write needs your session.
 
 ## Library and categories
 
@@ -21,9 +27,10 @@ Each added paper is placed in its closest category and becomes an example of it,
 
 A scheduled Claude task (run on a Claude subscription, not the API) can review the library:
 
-1. `GET /api/agent/context` with `Authorization: Bearer $AGENT_TOKEN` returns instructions, categories, added papers with their placements, and liked and disliked papers.
-2. The task decides placements, new categories and changes to existing categories.
-3. `POST /api/agent/suggestions` with the same header stores them. Placements apply right away (except ones you set by hand). New categories and changes wait in the Library for you to accept or dismiss.
+1. `GET /api/agent/context` with `Authorization: Bearer $AGENT_TOKEN` returns instructions, categories, added papers with their placements, liked and disliked papers, and the refresh URLs.
+2. The task first calls `POST /api/agent/refresh?mode=classics`, `rising` and `timemachine`, which fetch and save that day's lists for every category.
+3. The task decides placements, new categories and changes to existing categories.
+4. `POST /api/agent/suggestions` with the same header stores them. Placements apply right away (except ones you set by hand). New categories and changes wait in the Library for you to accept or dismiss.
 
 Setup steps for the cloud environment and the daily task are in [docs/cloud-review-setup.md](docs/cloud-review-setup.md).
 

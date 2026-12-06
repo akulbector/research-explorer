@@ -92,14 +92,16 @@ export type NewCategorySuggestion = z.infer<typeof NewCategory>;
 export type AdjustmentSuggestion = z.infer<typeof Adjustment>;
 
 // Instructions served to the scheduled Claude task along with the data, so the task prompt can stay short.
-export const AGENT_INSTRUCTIONS = `You help one researcher tune a personal research feed. The feed has categories. Each category has a description and keywords (used for a TF-IDF taste profile), an optional arXiv API query, and an OpenAlex query.
+export const AGENT_INSTRUCTIONS = `Step 1, on every run: POST to each URL in refresh_urls, one at a time, with no body and the same Authorization header. Each call fetches one feed mode's daily lists and can take up to 5 minutes, so wait for each response. Do this even when nothing else has changed. If a call fails, retry it once and mention the failure in your reply.
+
+Step 2: You help one researcher tune a personal research feed. The feed has categories. Each category has a description and keywords (used for a TF-IDF taste profile), an optional arXiv API query, and an OpenAlex query.
 
 From the categories and the papers the person liked, uploaded or disliked, suggest:
 1. New categories they would probably like, based on themes in their liked papers that no category covers well. Only suggest a category when the liked papers show real evidence for it. Zero is fine.
 2. Adjustments to existing categories: keywords to add or remove, a sharper description, or better queries, when the liked and disliked papers show that the current settings miss what they like or include what they dislike. Zero is fine.
 3. Placements for the papers listed under self_added. These are papers the person added on their own. Each one should be an example of the category it fits best. Check each current placement; give a placement for every paper whose placement is missing, wrong, or was made automatically ("by": "auto"). Skip papers placed by the person ("by": "you"). Use category_id null when no existing category fits, and in that case cover the paper with a new category that lists its key in example_keys.
 Do not repeat a suggestion listed under previous_suggestions unless new evidence supports it.
-If last_run is set, no paper has a reacted_at later than last_run.at, and no placement has "by": "auto", nothing has changed: do not post anything.
+If last_run is set, no paper has a reacted_at later than last_run.at, and no placement has "by": "auto", nothing has changed: do not post suggestions. Step 1 still applies.
 
 Query syntax:
 - arXiv: fields ti:, abs:, all:, cat: (e.g. cat:stat.ML, cat:q-bio.NC); operators AND, OR, ANDNOT; parentheses; quoted phrases like abs:"causal discovery". Use null when arXiv has little on the topic.

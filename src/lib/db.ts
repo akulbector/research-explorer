@@ -151,16 +151,25 @@ export async function getReactionKeys(): Promise<Set<string>> {
   return new Set(rows.map((r) => r.key));
 }
 
-export async function cached<T>(key: string, ttlSeconds: number, fn: () => Promise<T>): Promise<T> {
+export async function getCache<T>(key: string): Promise<T | null> {
   const rows = await q<{ value: T }>(`SELECT value FROM $S.cache WHERE key = $1 AND expires > now()`, [key]);
-  if (rows.length) return rows[0].value;
-  const value = await fn();
+  return rows.length ? rows[0].value : null;
+}
+
+export async function putCache(key: string, value: unknown, ttlSeconds: number) {
   await q(
     `INSERT INTO $S.cache (key, value, expires) VALUES ($1, $2, now() + ($3 || ' seconds')::interval)
      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, expires = EXCLUDED.expires`,
     [key, JSON.stringify(value), String(ttlSeconds)],
   );
   if (Math.random() < 0.05) await q(`DELETE FROM $S.cache WHERE expires < now() - interval '1 day'`);
+}
+
+export async function cached<T>(key: string, ttlSeconds: number, fn: () => Promise<T>): Promise<T> {
+  const hit = await getCache<T>(key);
+  if (hit !== null) return hit;
+  const value = await fn();
+  await putCache(key, value, ttlSeconds);
   return value;
 }
 

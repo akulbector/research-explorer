@@ -18,7 +18,7 @@ function fmt(n: number) {
   return n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(Math.round(n));
 }
 
-export function PaperCard({ paper, onRabbitHole }: { paper: Paper; onRabbitHole?: (p: Paper) => void }) {
+export function PaperCard({ paper, onRabbitHole, canAct }: { paper: Paper; onRabbitHole?: (p: Paper) => void; canAct: boolean }) {
   const [state, setState] = useState<CardState>(null);
   const [open, setOpen] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -71,18 +71,20 @@ export function PaperCard({ paper, onRabbitHole }: { paper: Paper; onRabbitHole?
         </p>
       ) : null}
       <div className="actions">
-        <button className={`btn small${state === 1 ? " on-good" : ""}`} onClick={() => act(1)}>
+        <button className={`btn small${state === 1 ? " on-good" : ""}`} onClick={() => act(1)} disabled={!canAct} title={canAct ? undefined : "Sign in to use this"}>
           {state === 1 ? "Liked" : "Like"}
         </button>
-        <button className={`btn small${state === -1 ? " on-bad" : ""}`} onClick={() => act(-1)}>
+        <button className={`btn small${state === -1 ? " on-bad" : ""}`} onClick={() => act(-1)} disabled={!canAct} title={canAct ? undefined : "Sign in to use this"}>
           {state === -1 ? "Marked not interested" : "Not interested"}
         </button>
-        <button className={`btn small${state === 0 ? " on-good" : ""}`} onClick={() => act(0)}>
+        <button className={`btn small${state === 0 ? " on-good" : ""}`} onClick={() => act(0)} disabled={!canAct} title={canAct ? undefined : "Sign in to use this"}>
           {state === 0 ? "Hidden" : "Already read"}
         </button>
         {onRabbitHole ? (
           <button
             className="btn small"
+            disabled={!canAct}
+            title={canAct ? undefined : "Sign in to use this"}
             onClick={async () => {
               if (state !== 1) await act(1);
               onRabbitHole(paper);

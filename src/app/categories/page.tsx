@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { Placement, Rated } from "@/lib/db";
+import { useOwner } from "@/lib/owner";
 import type { Category } from "@/lib/types";
 
 type Draft = { id?: string; name: string; description: string; keywords: string; arxiv: string; openalex: string; enabled: boolean };
@@ -18,6 +19,8 @@ export default function Categories() {
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>(empty);
   const [error, setError] = useState<string | null>(null);
+  const owner = useOwner() === true;
+  const lock = owner ? undefined : "Sign in to use this";
 
   const refresh = useCallback(async () => {
     const [c, lib] = await Promise.all([fetch("/api/categories").then((r) => r.json()), fetch("/api/library").then((r) => r.json())]);
@@ -124,6 +127,8 @@ export default function Categories() {
       <div className="row" style={{ margin: "12px 0" }}>
         <button
           className="btn primary"
+          disabled={!owner}
+          title={lock}
           onClick={() => {
             setDraft(empty);
             setEditing("__new");
@@ -140,11 +145,13 @@ export default function Categories() {
           <div key={c.id} className={`card${c.enabled ? "" : " done"}`}>
             <div className="row">
               <h3 className="grow">{c.name}</h3>
-              <button className="btn small" onClick={() => toggle(c)}>
+              <button className="btn small" onClick={() => toggle(c)} disabled={!owner} title={lock}>
                 {c.enabled ? "Turn off" : "Turn on"}
               </button>
               <button
                 className="btn small"
+                disabled={!owner}
+                title={lock}
                 onClick={() => {
                   setDraft(toDraft(c));
                   setEditing(c.id);
@@ -152,7 +159,7 @@ export default function Categories() {
               >
                 Edit
               </button>
-              <button className="btn small" onClick={() => remove(c)}>
+              <button className="btn small" onClick={() => remove(c)} disabled={!owner} title={lock}>
                 Delete
               </button>
             </div>

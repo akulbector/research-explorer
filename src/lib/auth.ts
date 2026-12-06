@@ -20,3 +20,13 @@ export async function sessionOk(cookie: string | undefined) {
   if (!cookie) return false;
   return cookie === (await sessionValue());
 }
+
+export async function isOwner(req: Request) {
+  const cookie = req.headers
+    .get("cookie")
+    ?.split(";")
+    .map((c) => c.trim())
+    .find((c) => c.startsWith(`${COOKIE}=`))
+    ?.slice(COOKIE.length + 1);
+  return sessionOk(cookie);
+}

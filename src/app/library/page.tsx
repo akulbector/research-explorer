@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Placement, Rated } from "@/lib/db";
 import type { StoredSuggestion, TopicSuggestion, AgentRun } from "@/lib/suggest";
+import { useOwner } from "@/lib/owner";
 import { extractPdf } from "@/lib/pdf";
 import type { Category } from "@/lib/types";
 
@@ -20,6 +21,8 @@ export default function Library() {
   const [last, setLast] = useState<AgentRun | null>(null);
   const [topics, setTopics] = useState<TopicSuggestion[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const owner = useOwner() === true;
+  const lock = owner ? undefined : "Sign in to use this";
 
   const refresh = useCallback(async () => {
     const [lib, cat, sug] = await Promise.all([
@@ -129,30 +132,32 @@ export default function Library() {
 
       <h2>Add papers</h2>
       <textarea
+        disabled={!owner}
         value={links}
         onChange={(e) => setLinks(e.target.value)}
         placeholder={"One per line: arXiv, DOI, Semantic Scholar, OpenAlex, PubMed or bioRxiv links, any web page, or a paper title"}
       />
       <div className="row" style={{ margin: "8px 0 12px" }}>
-        <button className="btn primary" onClick={addLinks} disabled={!!busy || !links.trim()}>
+        <button className="btn primary" onClick={addLinks} disabled={!!busy || !links.trim() || !owner} title={lock}>
           Add links
         </button>
       </div>
       <label
-        className={`drop${over ? " over" : ""}`}
+        className={`drop${over ? " over" : ""}${owner ? "" : " disabled"}`}
+        title={lock}
         onDragOver={(e) => {
           e.preventDefault();
-          setOver(true);
+          if (owner) setOver(true);
         }}
         onDragLeave={() => setOver(false)}
         onDrop={(e) => {
           e.preventDefault();
           setOver(false);
-          addPdfs(e.dataTransfer.files);
+          if (owner) addPdfs(e.dataTransfer.files);
         }}
       >
         Drop PDFs here or tap to choose. The PDF is read in your browser; only its title, identifiers and first pages of text are sent.
-        <input type="file" accept="application/pdf" multiple hidden onChange={(e) => e.target.files && addPdfs(e.target.files)} />
+        <input type="file" accept="application/pdf" multiple hidden disabled={!owner} onChange={(e) => e.target.files && addPdfs(e.target.files)} />
       </label>
       {busy ? <p className="info">{busy}</p> : null}
       {error ? <div className="warn">{error}</div> : null}
@@ -210,18 +215,20 @@ export default function Library() {
             </>
           )}
           <div className="actions">
-            <button className="btn small primary" onClick={() => decide(s.id, "apply")}>
+            <button className="btn small primary" onClick={() => decide(s.id, "apply")} disabled={!owner} title={lock}>
               Accept
             </button>
-            <button className="btn small" onClick={() => decide(s.id, "dismiss")}>
+            <button className="btn small" onClick={() => decide(s.id, "dismiss")} disabled={!owner} title={lock}>
               Dismiss
             </button>
           </div>
         </div>
       ))}
-      <details style={{ marginTop: 10 }} onToggle={(e) => (e.currentTarget.open && topics === null ? loadTopics() : undefined)}>
+      <details style={{ marginTop: 10 }} onToggle={(e) => (owner && e.currentTarget.open && topics === null ? loadTopics() : undefined)}>
         <summary>OpenAlex topics in your liked papers that no category covers</summary>
-        {topics === null ? null : topics.length === 0 ? (
+        {!owner ? (
+          <p className="muted small">Sign in to look up topics.</p>
+        ) : topics === null ? null : topics.length === 0 ? (
           <p className="muted small">None found.</p>
         ) : (
           topics.map((t) => (
@@ -233,7 +240,7 @@ export default function Library() {
                   {t.closestCategory ? `; closest category: ${t.closestCategory}` : ""}
                 </div>
               </div>
-              <button className="btn small" onClick={() => addTopic(t)}>
+              <button className="btn small" onClick={() => addTopic(t)} disabled={!owner}>
                 Add as category
               </button>
             </div>
@@ -253,12 +260,12 @@ export default function Library() {
                 </a>
                 <div className="small muted">{[r.year, r.venue, r.via === "pdf" ? "from PDF" : null].filter(Boolean).join(" · ")}</div>
               </div>
-              <button className="btn small" onClick={() => remove(r.key)}>
+              <button className="btn small" onClick={() => remove(r.key)} disabled={!owner} title={lock}>
                 Remove
               </button>
             </div>
             <div className="row small" style={{ marginTop: 4 }}>
-              <select value={pl?.category ?? ""} onChange={(e) => place(r.key, e.target.value || null)} aria-label="Category">
+              <select value={pl?.category ?? ""} onChange={(e) => place(r.key, e.target.value || null)} aria-label="Category" disabled={!owner} title={lock}>
                 <option value="">No category</option>
                 {cats.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -267,7 +274,7 @@ export default function Library() {
                 ))}
               </select>
               <span className="muted">
-                {pl ? `${pl.by === "you" ? "Set by you" : pl.by === "claude" ? "Placed by Claude" : "Placed automatically"}${pl.why && pl.by !== "you" ? `: ${pl.why}` : ""}` : "Not placed yet"}
+                {pl ? `${pl.by === "you" ? (owner ? "Set by you" : "Set by the owner") : pl.by === "claude" ? "Placed by Claude" : "Placed automatically"}${pl.why && pl.by !== "you" ? `: ${pl.why}` : ""}` : "Not placed yet"}
               </span>
             </div>
           </div>
@@ -275,20 +282,20 @@ export default function Library() {
       })}
 
       <h2>Liked from the feed ({likedFeed.length})</h2>
-      <RatedList items={likedFeed} onRemove={remove} label="Unlike" />
+      <RatedList items={likedFeed} onRemove={remove} label="Unlike" canAct={owner} />
       <details>
         <summary>Not interested ({disliked.length})</summary>
-        <RatedList items={disliked} onRemove={remove} label="Undo" />
+        <RatedList items={disliked} onRemove={remove} label="Undo" canAct={owner} />
       </details>
       <details>
         <summary>Already read or hidden ({hidden.length})</summary>
-        <RatedList items={hidden} onRemove={remove} label="Undo" />
+        <RatedList items={hidden} onRemove={remove} label="Undo" canAct={owner} />
       </details>
     </main>
   );
 }
 
-function RatedList({ items, onRemove, label }: { items: Rated[]; onRemove: (k: string) => void; label: string }) {
+function RatedList({ items, onRemove, label, canAct }: { items: Rated[]; onRemove: (k: string) => void; label: string; canAct: boolean }) {
   if (!items.length) return <p className="muted small">None.</p>;
   return (
     <div>
@@ -300,7 +307,7 @@ function RatedList({ items, onRemove, label }: { items: Rated[]; onRemove: (k: s
             </a>
             <div className="small muted">{[r.year, r.venue].filter(Boolean).join(" · ")}</div>
           </div>
-          <button className="btn small" onClick={() => onRemove(r.key)}>
+          <button className="btn small" onClick={() => onRemove(r.key)} disabled={!canAct} title={canAct ? undefined : "Sign in to use this"}>
             {label}
           </button>
         </div>
