@@ -48,5 +48,5 @@ The code is in `src/lib/suggest.ts` (`AGENT_INSTRUCTIONS`, `SuggestionsInput`) a
 
 ## Other open items
 
-- The Vercel project needs `OPENALEX_API_KEY`. Without it, OpenAlex requests from Vercel share a small free budget per IP address, and the Classics, Time machine and Rising modes fail when the budget runs out. The owner can get a free key at https://openalex.org/settings/api.
+- `OPENALEX_API_KEY` is set on Vercel (production and development). The owner keeps it in Bitwarden Secrets Manager as `OPENALEX_KEY`.
 - `S2_API_KEY` (free, https://www.semanticscholar.org/product/api#api-key-form) is optional. It makes the Rabbit hole and For you modes more reliable.
