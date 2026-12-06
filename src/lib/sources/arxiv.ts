@@ -1,5 +1,5 @@
 import { XMLParser } from "fast-xml-parser";
-import type { Paper } from "../types";
+import { cleanTitle, type Paper } from "../types";
 
 const UA = "research-explorer/0.1 (personal research feed)";
 let lastCall = 0;
@@ -46,7 +46,7 @@ function toPaper(e: Entry): Paper & { cats: string[] } {
   const date = String(e.published).slice(0, 10);
   return {
     key: `arxiv:${id}`,
-    title: clean(e.title),
+    title: cleanTitle(clean(e.title)),
     abstract: clean(e.summary),
     authors,
     year: Number(date.slice(0, 4)),

@@ -1,4 +1,4 @@
-import type { Paper, Topic } from "../types";
+import { cleanTitle, type Paper, type Topic } from "../types";
 
 const BASE = "https://api.openalex.org";
 
@@ -98,7 +98,7 @@ export function workToPaper(w: Work): Paper {
   }));
   return {
     key: arxiv ? `arxiv:${arxiv}` : doi ? `doi:${doi}` : `openalex:${oaId}`,
-    title: (w.title ?? w.display_name ?? "").replace(/<[^>]+>/g, ""),
+    title: cleanTitle((w.title ?? w.display_name ?? "").replace(/<[^>]+>/g, "")),
     abstract: abstractFrom(w.abstract_inverted_index),
     authors: (w.authorships ?? []).slice(0, 12).map((a) => a.author.display_name),
     year,

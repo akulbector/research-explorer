@@ -1,6 +1,6 @@
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 import { DEFAULT_CATEGORIES } from "./defaults";
-import type { Category, Paper } from "./types";
+import { cleanTitle, type Category, type Paper } from "./types";
 
 export const schema =
   process.env.DB_SCHEMA ||
@@ -143,7 +143,7 @@ export async function getRated(): Promise<Rated[]> {
   const rows = await q<{ data: Paper; value: number; via: string; created_at: string }>(
     `SELECT p.data, r.value, r.via, r.created_at FROM $S.reactions r JOIN $S.papers p ON p.key = r.key ORDER BY r.created_at DESC`,
   );
-  return rows.map((r) => ({ ...r.data, value: r.value, via: r.via, reactedAt: r.created_at }));
+  return rows.map((r) => ({ ...r.data, title: cleanTitle(r.data.title), value: r.value, via: r.via, reactedAt: r.created_at }));
 }
 
 export async function getReactionKeys(): Promise<Set<string>> {

@@ -1,4 +1,4 @@
-import type { Paper } from "../types";
+import { cleanTitle, type Paper } from "../types";
 
 const BASE = "https://api.semanticscholar.org";
 const FIELDS = "paperId,title,abstract,year,publicationDate,authors,venue,externalIds,citationCount,url,openAccessPdf";
@@ -46,7 +46,7 @@ export function s2ToPaper(p: S2Paper): Paper | null {
   const age = year ? Math.max(0.5, new Date().getFullYear() + new Date().getMonth() / 12 - year) : undefined;
   return {
     key: arxiv ? `arxiv:${arxiv}` : doi ? `doi:${doi}` : `s2:${p.paperId}`,
-    title: p.title,
+    title: cleanTitle(p.title),
     abstract: p.abstract ?? undefined,
     authors: (p.authors ?? []).slice(0, 12).map((a) => a.name),
     year,

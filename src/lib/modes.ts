@@ -17,6 +17,19 @@ export function hash(s: string) {
 const today = () => new Date().toISOString().slice(0, 10);
 const daysAgo = (n: number) => new Date(Date.now() - n * 86400_000).toISOString().slice(0, 10);
 
+const titleKey = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+// Several editions or copies of one work often appear; keep the first (highest ranked).
+function dedupeTitles(ps: Paper[]): Paper[] {
+  const seen = new Set<string>();
+  return ps.filter((p) => {
+    const k = titleKey(p.title);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
 function trim(p: Paper): Paper {
   return p.abstract && p.abstract.length > 1800 ? { ...p, abstract: p.abstract.slice(0, 1800) + "…" } : p;
 }
@@ -76,6 +89,7 @@ function attach(
   const names = new Map(ctx.allCats.map((c) => [c.id, c.name]));
   return pool.map((p) => {
     const s = scorePaper(profile, p, allowedFor?.(p));
+    relevance.set(p.key, s.catSim);
     return {
       ...p,
       score: s.score + extra(p),
@@ -85,11 +99,18 @@ function attach(
   });
 }
 
+// Category similarity from the last attach() call, used to drop off-topic matches.
+const relevance = new Map<string, number>();
+// Results whose text is this far from their category's profile are dropped. OpenAlex matches
+// query words anywhere in the abstract, so highly cited off-topic papers otherwise get in.
+export const MIN_RELEVANCE = 0.04;
+
 // Merge per-category lists by rank within each category, so large fields don't crowd out small ones.
 function mergeByRank(ctx: Ctx, lists: Map<string, Paper[]>, rankKey: (p: Paper) => number, limit: number) {
   const pool: Paper[] = [];
   const rankFrac = new Map<string, number>();
   const home = new Map<string, string>();
+  const seen = new Set<string>();
   for (const [catId, list] of lists) {
     const fresh = list.filter((p) => !ctx.exclude.has(p.key) && p.title).sort((a, b) => rankKey(b) - rankKey(a));
     fresh.forEach((p, i) => {
@@ -98,11 +119,16 @@ function mergeByRank(ctx: Ctx, lists: Map<string, Paper[]>, rankKey: (p: Paper) 
         rankFrac.set(p.key, r);
         home.set(p.key, catId);
       }
-      if (!pool.some((x) => x.key === p.key)) pool.push(p);
+      if (!seen.has(p.key)) {
+        seen.add(p.key);
+        pool.push(p);
+      }
     });
   }
   const ranked = attach(ctx, pool, (p) => 1.2 * (rankFrac.get(p.key) ?? 0), (p) => new Set([home.get(p.key) ?? ""]));
-  return ranked.sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, limit).map(trim);
+  return dedupeTitles(ranked.filter((p) => (relevance.get(p.key) ?? 0) >= MIN_RELEVANCE).sort((a, b) => (b.score ?? 0) - (a.score ?? 0)))
+    .slice(0, limit)
+    .map(trim);
 }
 
 async function modeNew(ctx: Ctx): Promise<Partial<FeedResponse>> {
@@ -173,7 +199,7 @@ async function modeNew(ctx: Ctx): Promise<Partial<FeedResponse>> {
   const sortBy = ctx.opts.sort === "buzz" ? (p: Paper) => (p.hf ?? 0) * 3 + (p.bsky ?? 0) + (p.score ?? 0) : (p: Paper) => p.score ?? 0;
   ranked.sort((a, b) => sortBy(b) - sortBy(a));
   return {
-    papers: ranked.slice(0, 80),
+    papers: dedupeTitles(ranked).slice(0, 80),
     info: `${fresh.length} papers from the last 7 days (${arxivPapers.length} from arXiv before category filtering).`,
   };
 }
@@ -289,7 +315,7 @@ async function modeRabbitHole(ctx: Ctx): Promise<Partial<FeedResponse>> {
   ranked.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
   return {
     seeds: seedsAll,
-    papers: ranked.slice(0, 80).map(trim),
+    papers: dedupeTitles(ranked).slice(0, 80).map(trim),
     info: `References and citations of ${chosen.length === 1 ? "one liked paper" : `your ${chosen.length} most recent likes`}, from Semantic Scholar.`,
   };
 }
@@ -306,7 +332,7 @@ async function modeForYou(ctx: Ctx): Promise<Partial<FeedResponse>> {
   });
   const ranked = attach(ctx, recs.filter((p) => !ctx.exclude.has(p.key)), () => 0);
   ranked.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
-  return { papers: ranked, info: "Semantic Scholar recommendations from the papers you liked and disliked, re-ranked by your taste profile." };
+  return { papers: dedupeTitles(ranked), info: "Semantic Scholar recommendations from the papers you liked and disliked, re-ranked by your taste profile." };
 }
 
 export async function feed(mode: Mode, opts: FeedOptions): Promise<FeedResponse> {

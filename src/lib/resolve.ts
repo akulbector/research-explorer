@@ -91,6 +91,7 @@ export async function resolveLink(input: string): Promise<Paper> {
       const hit = await s2Match(m.title).catch(() => null);
       if (hit && similar(hit.title, m.title)) p = hit;
     }
+    if (!p && (!m.title || doi)) throw new Error(`Could not find a paper or page title for "${s.slice(0, 80)}"`);
     if (!p) {
       // Not a paper we can find in an index (a blog post, a talk, a repo): keep it as a web item.
       const host = new URL(s).hostname.replace(/^www\./, "");

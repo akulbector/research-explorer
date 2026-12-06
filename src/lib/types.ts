@@ -53,3 +53,26 @@ export type FeedResponse = {
   year?: number;
   seeds?: { key: string; title: string }[];
 };
+
+const ACCENTS: Record<string, Record<string, string>> = {
+  "'": { a: "á", e: "é", i: "í", o: "ó", u: "ú", y: "ý", c: "ć", n: "ń", s: "ś", z: "ź", A: "Á", E: "É", I: "Í", O: "Ó", U: "Ú" },
+  "`": { a: "à", e: "è", i: "ì", o: "ò", u: "ù", A: "À", E: "È" },
+  '"': { a: "ä", e: "ë", i: "ï", o: "ö", u: "ü", y: "ÿ", A: "Ä", O: "Ö", U: "Ü" },
+  "^": { a: "â", e: "ê", i: "î", o: "ô", u: "û" },
+  "~": { a: "ã", n: "ñ", o: "õ", N: "Ñ" },
+  c: { c: "ç", C: "Ç" },
+  v: { c: "č", s: "š", z: "ž", r: "ř", e: "ě", C: "Č", S: "Š", Z: "Ž" },
+};
+
+// Turn LaTeX accents and markup in titles (common in arXiv metadata) into plain text.
+export function cleanTitle(t: string): string {
+  return t
+    .replace(/\\(['`"^~])\s*\{?\\?([a-zA-Z])\}?/g, (_m, acc: string, ch: string) => ACCENTS[acc]?.[ch] ?? ch)
+    .replace(/\\([cv])\{([a-zA-Z])\}/g, (_m, acc: string, ch: string) => ACCENTS[acc]?.[ch] ?? ch)
+    .replace(/\{\\(['`"^~])([a-zA-Z])\}/g, (_m, acc: string, ch: string) => ACCENTS[acc]?.[ch] ?? ch)
+    .replace(/\\(textit|textbf|emph|mathrm|mathbf|mathcal|texttt)\{([^}]*)\}/g, "$2")
+    .replace(/\$([^$]*)\$/g, "$1")
+    .replace(/[{}]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
