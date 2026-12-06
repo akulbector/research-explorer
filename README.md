@@ -25,6 +25,8 @@ A scheduled Claude task (run on a Claude subscription, not the API) can review t
 2. The task decides placements, new categories and changes to existing categories.
 3. `POST /api/agent/suggestions` with the same header stores them. Placements apply right away (except ones you set by hand). New categories and changes wait in the Library for you to accept or dismiss.
 
+Setup steps for the cloud environment and the daily task are in [docs/cloud-review-setup.md](docs/cloud-review-setup.md).
+
 ## Running it
 
 ```bash
