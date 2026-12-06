@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Research Explorer
 
-## Getting Started
+A personal research feed. It pulls papers from arXiv, OpenAlex and Semantic Scholar for a set of categories, ranks them with a taste profile built from the categories and the papers you like, and shows Hugging Face and Bluesky activity for recent arXiv papers.
 
-First, run the development server:
+## Modes
+
+- **New**: the last 7 days. arXiv (one combined query over every category's arXiv query) plus recent OpenAlex works, ranked by fit to your taste profile, with Hugging Face upvotes and Bluesky engagement. Can also sort by buzz.
+- **Classics**: the most-cited OpenAlex works in each category, with no date filter. Papers are ranked within their category, so large fields don't crowd out small ones. Papers you have reacted to are skipped.
+- **Time machine**: the most-cited works from one random year (repeatable per day; "Another year" rerolls), or a year you pick.
+- **Rising**: works from the last 3 years ranked by citations per year since publication.
+- **Rabbit hole**: references and citations of the papers you liked, from Semantic Scholar. Papers connected to several of your likes rank higher.
+- **For you**: Semantic Scholar recommendations from your likes and dislikes.
+
+## Library and categories
+
+Add papers you liked as links (arXiv, DOI, Semantic Scholar, OpenAlex, PubMed, bioRxiv, any web page) or PDFs. PDFs are parsed in the browser; only the title, identifiers and the first pages of text are sent to the server.
+
+Each added paper is placed in its closest category and becomes an example of it, which strengthens that category's taste profile. If no category is close, the paper stays unplaced and its OpenAlex topic is suggested as a new category. You can change any placement by hand.
+
+## Scheduled Claude review
+
+A scheduled Claude task (run on a Claude subscription, not the API) can review the library:
+
+1. `GET /api/agent/context` with `Authorization: Bearer $AGENT_TOKEN` returns instructions, categories, added papers with their placements, and liked and disliked papers.
+2. The task decides placements, new categories and changes to existing categories.
+3. `POST /api/agent/suggestions` with the same header stores them. Placements apply right away (except ones you set by hand). New categories and changes wait in the Library for you to accept or dismiss.
+
+## Running it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local   # fill in DATABASE_URL at least
+bun install
+bun run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Tables are created on first request, in the schema `research_explorer` (production), `research_explorer_preview` or `research_explorer_dev`. Set `DB_SCHEMA` to override.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+API notes: arXiv asks for at most one request every 3 seconds; Semantic Scholar allows one request per second with a free key; OpenAlex gives $1 of free usage per day with a free key (list queries cost about $0.0001, searches about $0.001, single-record lookups are free). Responses are cached in Postgres.

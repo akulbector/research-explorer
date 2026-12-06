@@ -1,0 +1,60 @@
+import { getCategories, getPlacements, getRated, q, setPlacement, type Placement } from "./db";
+import { buildProfile, scorePaper } from "./taste";
+import type { Paper } from "./types";
+
+// Minimum TF-IDF cosine between a paper and a category profile for an automatic placement.
+export const PLACE_MIN = 0.1;
+
+// Put a paper the user added into its closest category as an example of that category.
+// If nothing is close, leave it unplaced and suggest a new category from its OpenAlex topic.
+export async function placePaper(p: Paper): Promise<Placement> {
+  const [cats, rated, placements] = await Promise.all([getCategories(true), getRated(), getPlacements()]);
+  const existing = placements.get(p.key);
+  if (existing && existing.by !== "auto") return existing;
+  const others = rated.filter((r) => r.key !== p.key);
+  placements.delete(p.key);
+  const profile = buildProfile(cats, others, [p], placements);
+  const s = scorePaper(profile, p);
+  const best = cats.find((c) => c.id === s.category);
+  if (best && s.catSim >= PLACE_MIN) {
+    const why = `Closest category (similarity ${s.catSim.toFixed(2)})`;
+    await setPlacement(p.key, best.id, "auto", why);
+    return { category: best.id, by: "auto", why };
+  }
+  const why = best
+    ? `No category is close. The nearest is ${best.name} (similarity ${s.catSim.toFixed(2)}).`
+    : "No category is close.";
+  await setPlacement(p.key, null, "auto", why);
+  await suggestFromTopic(p, cats.flatMap((c) => c.openalexTopics));
+  return { category: null, by: "auto", why };
+}
+
+async function suggestFromTopic(p: Paper, coveredTopics: string[]) {
+  const t = p.topics?.find((x) => !coveredTopics.includes(x.id));
+  if (!t) return;
+  const open = await q<{ id: number; payload: { topic_id?: string; example_keys?: string[]; liked_examples?: string[] } }>(
+    `SELECT id, payload FROM $S.suggestions WHERE status = 'open' AND kind = 'new'`,
+  );
+  const same = open.find((s) => s.payload.topic_id === t.id);
+  if (same) {
+    const payload = {
+      ...same.payload,
+      example_keys: [...new Set([...(same.payload.example_keys ?? []), p.key])],
+      liked_examples: [...new Set([...(same.payload.liked_examples ?? []), p.title])],
+    };
+    await q(`UPDATE $S.suggestions SET payload = $1 WHERE id = $2`, [JSON.stringify(payload), same.id]);
+    return;
+  }
+  const payload = {
+    name: t.name,
+    description: `Papers in the OpenAlex topic "${t.name}"${t.subfield ? ` (${t.subfield})` : ""}.`,
+    keywords: t.name.toLowerCase().split(/\s+and\s+|,\s*/).filter((k) => k.length > 2),
+    arxiv_query: null,
+    openalex_query: null,
+    topic_id: t.id,
+    why: `"${p.title}" did not fit any category. This is its main OpenAlex topic.`,
+    liked_examples: [p.title],
+    example_keys: [p.key],
+  };
+  await q(`INSERT INTO $S.suggestions (kind, payload) VALUES ('new', $1)`, [JSON.stringify(payload)]);
+}
