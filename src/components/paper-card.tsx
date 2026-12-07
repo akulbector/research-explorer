@@ -83,16 +83,16 @@ export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group
       </h3>
       <div className="meta">
         {paper.category ? <span className={`chip cat${group ? ` g-${group}` : ""}`}>{paper.category}</span> : null}
-        <span title={authors.join(", ")}>
-          {[authorText, hideYear ? undefined : paper.year].filter(Boolean).join(" · ")}
+        <span>
+          {/* The authors link to the PDF, to save room. */}
           {paper.pdfUrl ? (
-            <>
-              {" · "}
-              <a href={paper.pdfUrl} target="_blank" rel="noreferrer">
-                PDF
-              </a>
-            </>
-          ) : null}
+            <a className="pdf-link" href={paper.pdfUrl} target="_blank" rel="noreferrer" title={`${authors.join(", ")}\nOpen the PDF`}>
+              {authorText || "PDF"}
+            </a>
+          ) : (
+            <span title={authors.join(", ")}>{authorText}</span>
+          )}
+          {!hideYear && paper.year ? `${authorText || paper.pdfUrl ? " · " : ""}${paper.year}` : null}
         </span>
         {paper.citations !== undefined ? (
           paper.citationsPerYear !== undefined && paper.citations ? (
