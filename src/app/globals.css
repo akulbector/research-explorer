@@ -121,6 +121,15 @@ select { max-width: 100%; }
 .actions .end { margin-left: auto; }
 /* Vote buttons in the swipe view, only with a mouse; touch screens swipe. */
 @media (hover: none), (pointer: coarse) { .mouse-only { display: none; } }
+/* List view with a mouse: more space, and closed cards show only the title and meta line. */
+@media (hover: hover) and (pointer: fine) {
+  .card.list { padding: 18px 22px; margin-bottom: 14px; cursor: pointer; }
+  .card.list h3 { font-size: 1.15rem; line-height: 1.35; }
+  .card.list .meta { margin: 8px 0 0; }
+  .card.list:not(.open) .abstract, .card.list:not(.open) .actions { display: none; }
+  .card.list.open .abstract { line-height: 1.6; margin: 14px 0 0; cursor: auto; }
+  .card.list .actions { margin-top: 14px; }
+}
 .toast { position: fixed; z-index: 20; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 12px; align-items: center; padding: 6px 6px 6px 16px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 0.9rem; box-shadow: 0 6px 20px rgb(0 0 0 / 0.25); white-space: nowrap; }
 .toast button { font: inherit; font-weight: 600; color: inherit; background: color-mix(in srgb, var(--bg) 18%, transparent); border: 0; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
 dialog.sheet { margin: auto auto 0; width: 100%; max-width: 640px; max-height: 85dvh; box-sizing: border-box; border: 1px solid var(--line); border-bottom: 0; border-radius: 14px 14px 0 0; background: var(--panel); color: var(--text); padding: 14px 16px 28px; overflow-y: auto; }

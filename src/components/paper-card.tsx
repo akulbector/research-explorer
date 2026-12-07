@@ -77,7 +77,15 @@ export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group
   const lock = canAct ? undefined : "Sign in to use this";
 
   return (
-    <article className={`card${done ? " done" : ""}${swipe ? " fit" : ""}`}>
+    <article
+      className={`card${done ? " done" : ""}${swipe ? " fit" : ` list${open ? " open" : ""}`}`}
+      onClick={(e) => {
+        // List view: a click anywhere but a link or button opens or closes the card (on desktop, closed
+        // cards show only the title and meta line). Selecting text does not count as a click.
+        if (swipe || (e.target as HTMLElement).closest("a, button, dialog") || window.getSelection()?.toString()) return;
+        setOpen(!open);
+      }}
+    >
       <h3>
         <a href={paper.url} target="_blank" rel="noreferrer">
           {paper.title}
@@ -124,7 +132,7 @@ export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group
           ) : null}
         </div>
       ) : paper.abstract ? (
-        <p className={`abstract${open ? "" : " clamp"}`} onClick={() => setOpen(!open)}>
+        <p className={`abstract${open ? "" : " clamp"}`}>
           {paper.abstract}
         </p>
       ) : null}
