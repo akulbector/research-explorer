@@ -8,7 +8,17 @@ import type { Paper } from "@/lib/types";
 const THRESHOLD = 110;
 
 /** One paper at a time. Swipe right to upvote, left to downvote. Visitors can swipe to browse, but nothing is saved. */
-export function SwipeDeck({ papers, canAct, onRabbitHole }: { papers: Paper[]; canAct: boolean; onRabbitHole: (p: Paper) => void }) {
+export function SwipeDeck({
+  papers,
+  canAct,
+  onRabbitHole,
+  groupOf,
+}: {
+  papers: Paper[];
+  canAct: boolean;
+  onRabbitHole: (p: Paper) => void;
+  groupOf?: (p: Paper) => string | undefined;
+}) {
   const [index, setIndex] = useState(0);
   const [dx, setDx] = useState(0);
   const [leaving, setLeaving] = useState<0 | 1 | -1>(0);
@@ -99,7 +109,7 @@ export function SwipeDeck({ papers, canAct, onRabbitHole }: { papers: Paper[]; c
         }}
       >
         {hint ? <div className={`swipe-label ${hint}`}>{hint === "up" ? "▲ Upvote" : "▼ Downvote"}</div> : null}
-        <PaperCard key={paper.key} paper={paper} canAct={canAct} swipe onRabbitHole={onRabbitHole} onReacted={(v: CardState) => v === 0 && next()} />
+        <PaperCard key={paper.key} paper={paper} canAct={canAct} group={groupOf?.(paper)} swipe onRabbitHole={onRabbitHole} onReacted={(v: CardState) => v === 0 && next()} />
       </div>
       <div className="row deck-buttons">
         <button className="btn" onClick={() => vote(-1)} disabled={!canAct} title={canAct ? undefined : "Sign in to use this"}>

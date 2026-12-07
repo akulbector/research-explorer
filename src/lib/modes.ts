@@ -1,3 +1,4 @@
+import { categoryWeights, selectCategories } from "./groups";
 import { cached, getCategories, getPlacements, getRated, type Placement, type Rated } from "./db";
 import { arxivRecent, matchesArxivQuery, parseArxivQuery } from "./sources/arxiv";
 import { recentBuzz } from "./sources/buzz";
@@ -126,9 +127,31 @@ function mergeByRank(ctx: Ctx, lists: Map<string, Paper[]>, rankKey: (p: Paper) 
     });
   }
   const ranked = attach(ctx, pool, (p) => 1.2 * (rankFrac.get(p.key) ?? 0), (p) => new Set([home.get(p.key) ?? ""]));
-  return dedupeTitles(ranked.filter((p) => (relevance.get(p.key) ?? 0) >= MIN_RELEVANCE).sort((a, b) => (b.score ?? 0) - (a.score ?? 0)))
-    .slice(0, limit)
-    .map(trim);
+  const sorted = dedupeTitles(ranked.filter((p) => (relevance.get(p.key) ?? 0) >= MIN_RELEVANCE).sort((a, b) => (b.score ?? 0) - (a.score ?? 0)));
+  return fairShare(ctx, sorted, home, limit).map(trim);
+}
+
+// Gives each category its share of the list (each group equal, split among its categories), best papers first.
+// Places a category cannot fill go to the best remaining papers.
+function fairShare(ctx: Ctx, sorted: Paper[], home: Map<string, string>, limit: number) {
+  // Inside one group, only that group's share counts.
+  const filter = ctx.opts.cat;
+  const weights = categoryWeights(ctx.cats, filter?.startsWith("g:") ? filter.slice(2) : undefined);
+  const taken = new Map<string, number>();
+  const picked = new Set<Paper>();
+  for (const p of sorted) {
+    const cat = home.get(p.key) ?? "";
+    const n = taken.get(cat) ?? 0;
+    if (n < Math.round(limit * (weights.get(cat) ?? 0))) {
+      picked.add(p);
+      taken.set(cat, n + 1);
+    }
+  }
+  for (const p of sorted) {
+    if (picked.size >= limit) break;
+    picked.add(p);
+  }
+  return sorted.filter((p) => picked.has(p)).slice(0, limit);
 }
 
 async function modeNew(ctx: Ctx): Promise<Partial<FeedResponse>> {
@@ -147,7 +170,7 @@ async function modeNew(ctx: Ctx): Promise<Partial<FeedResponse>> {
         })
       : Promise.resolve([] as (Paper & { cats: string[] })[]),
     perCategory(ctx.cats, ctx.warn, (c) =>
-      cached(`oa:new:${c.id}:${catQueryKey(c)}:${today()}`, 12 * 3600, async () =>
+      cached(`oa:new:${c.id}:${catQueryKey(c)}:${today()}`, 24 * 3600, async () =>
         (
           await works({
             search: c.openalex,
@@ -338,7 +361,7 @@ async function modeForYou(ctx: Ctx): Promise<Partial<FeedResponse>> {
 export async function feed(mode: Mode, opts: FeedOptions): Promise<FeedResponse> {
   const [allCats, rated, placements] = await Promise.all([getCategories(), getRated(), getPlacements()]);
   const enabled = allCats.filter((c) => c.enabled);
-  const cats = opts.cat && opts.cat !== "all" ? enabled.filter((c) => c.id === opts.cat) : enabled;
+  const cats = selectCategories(enabled, opts.cat);
   const ctx: Ctx = { cats, allCats: enabled, rated, exclude: new Set(rated.map((r) => r.key)), placements, warn: new Warnings(), opts };
   const fns: Record<Mode, (c: Ctx) => Promise<Partial<FeedResponse>>> = {
     new: modeNew,

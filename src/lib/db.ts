@@ -1,3 +1,4 @@
+import { groupsOf } from "./groups";
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 import { DEFAULT_CATEGORIES } from "./defaults";
 import { cleanTitle, type Category, type Paper } from "./types";
@@ -93,7 +94,7 @@ export async function q<T = Record<string, unknown>>(text: string, params: unkno
 
 export async function getCategories(onlyEnabled = false): Promise<Category[]> {
   const rows = await q<{ data: Category; position: number }>(`SELECT data, position FROM $S.categories ORDER BY position, id`);
-  const cats = rows.map((r) => ({ ...r.data, position: r.position, openalexTopics: r.data.openalexTopics ?? [] }));
+  const cats = rows.map((r) => ({ ...r.data, position: r.position, openalexTopics: r.data.openalexTopics ?? [], groups: groupsOf(r.data) }));
   return onlyEnabled ? cats.filter((c) => c.enabled) : cats;
 }
 

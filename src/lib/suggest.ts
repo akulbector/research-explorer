@@ -141,6 +141,7 @@ export async function agentContext() {
       keywords: c.keywords,
       arxiv: c.arxiv,
       openalex: c.openalex,
+      groups: c.groups,
     })),
     self_added: rated
       .filter((r) => r.value > 0 && r.via !== "feed")

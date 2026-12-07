@@ -1,3 +1,4 @@
+import { groupsWith } from "./groups";
 import { getCategories, getCache, putCache, q } from "./db";
 import { feed } from "./modes";
 import type { FeedResponse, Mode } from "./types";
@@ -80,7 +81,7 @@ export async function refreshDaily(mode: DailyMode): Promise<RefreshResult> {
   let lists = 0;
   let skipped = 0;
   // The "all" list runs first and fills the per-category OpenAlex cache that the category lists reuse.
-  for (const cat of ["all", ...cats.map((c) => c.id)]) {
+  for (const cat of ["all", ...groupsWith(cats).map((g) => `g:${g.id}`), ...cats.map((c) => c.id)]) {
     for (const sort of sortsFor(mode)) {
       const res = await feed(mode, { cat, sort, year });
       res.warnings.forEach((w) => warnings.add(w));

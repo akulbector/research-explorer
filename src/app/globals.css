@@ -110,3 +110,26 @@ select { max-width: 100%; }
 .swipe-label.up { left: 12px; color: var(--good); border-color: var(--good); }
 .swipe-label.down { right: 12px; color: var(--bad); border-color: var(--bad); }
 .deck-buttons { justify-content: center; margin-top: 6px; }
+
+/* One colour per category group, used on category chips and group buttons. */
+.g-stats { --gc: #3b78b8; }
+.g-ml { --gc: #8a5cc2; }
+.g-decisions { --gc: #b8742b; }
+.g-life { --gc: #2f8f5e; }
+.g-health { --gc: #c0504a; }
+.g-research { --gc: #86842f; }
+.g-other { --gc: #7a776f; }
+@media (prefers-color-scheme: dark) {
+  .g-stats { --gc: #7fb0e6; }
+  .g-ml { --gc: #b996e8; }
+  .g-decisions { --gc: #e0a25f; }
+  .g-life { --gc: #6cc495; }
+  .g-health { --gc: #ec8a83; }
+  .g-research { --gc: #c9c66a; }
+  .g-other { --gc: #a9a59c; }
+}
+.chip.cat[class*="g-"] { color: var(--gc); background: color-mix(in srgb, var(--gc) 15%, transparent); }
+.tab[class*="g-"]:not(.active) { border-color: color-mix(in srgb, var(--gc) 55%, var(--line)); }
+.tab[class*="g-"].active { background: var(--gc); border-color: var(--gc); color: var(--bg); }
+.tabs.sub { margin-top: -4px; }
+.group-title { border-left: 4px solid var(--gc); padding-left: 8px; }

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { PaperCard } from "@/components/paper-card";
 import { SwipeDeck } from "@/components/swipe-deck";
 import { useOwner } from "@/lib/owner";
+import type { Group } from "@/lib/groups";
 import type { Category, FeedResponse, Mode, Paper } from "@/lib/types";
 
 const MODES: { id: Mode; label: string; hint: string }[] = [
@@ -18,13 +19,15 @@ const MODES: { id: Mode; label: string; hint: string }[] = [
 // Fetched once a day by the scheduled cloud task. The feed only shows the saved lists.
 const DAILY: Mode[] = ["classics", "rising", "timemachine"];
 
-type Params = { mode: Mode; cat: string; sort: string; seedKey: string };
+// cat is "all" or category ids separated by commas; group is "all" or a group id. A category filter wins over a group filter.
+type Params = { mode: Mode; group: string; cat: string; sort: string; seedKey: string };
 type View = "list" | "swipe";
 
 function readParams(): Params {
   const u = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
   return {
     mode: (u.get("mode") as Mode) || "new",
+    group: u.get("group") || "all",
     cat: u.get("cat") || "all",
     sort: u.get("sort") || "",
     seedKey: u.get("seedKey") || "",
@@ -34,6 +37,7 @@ function readParams(): Params {
 export default function Feed() {
   const [params, setParams] = useState<Params | null>(null);
   const [cats, setCats] = useState<Category[]>([]);
+  const [groups, setGroups] = useState<Group[]>([]);
   const [data, setData] = useState<FeedResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +56,11 @@ export default function Feed() {
     }
     fetch("/api/categories")
       .then((r) => r.json())
-      .then((d) => setCats((d.categories ?? []).filter((c: Category) => c.enabled)));
+      .then((d) => {
+        const enabled = (d.categories ?? []).filter((c: Category) => c.enabled);
+        setCats(enabled);
+        setGroups((d.groups ?? []).filter((g: Group) => enabled.some((c: Category) => c.groups?.includes(g.id))));
+      });
   }, []);
 
   const load = useCallback(async (p: Params) => {
@@ -62,9 +70,13 @@ export default function Feed() {
     const q = new URLSearchParams();
     q.set("mode", p.mode);
     if (p.cat !== "all") q.set("cat", p.cat);
+    else if (p.group !== "all") q.set("cat", `g:${p.group}`);
     if (p.sort) q.set("sort", p.sort);
     if (p.mode === "rabbithole" && p.seedKey) q.set("seedKey", p.seedKey);
     const url = new URLSearchParams(q);
+    if (p.cat === "all") url.delete("cat");
+    else url.set("cat", p.cat);
+    if (p.group !== "all") url.set("group", p.group);
     if (viewRef.current === "swipe") url.set("view", "swipe");
     window.history.replaceState(null, "", `/?${url.toString()}`);
     try {
@@ -98,7 +110,18 @@ export default function Feed() {
   if (!params) return <div className="spinner">Loading…</div>;
   const set = (patch: Partial<Params>) => setParams({ ...params, ...patch });
 
-  const rabbitHole = (p: Paper) => set({ mode: "rabbithole", seedKey: p.key, cat: "all" });
+  const rabbitHole = (p: Paper) => set({ mode: "rabbithole", seedKey: p.key, cat: "all", group: "all" });
+  // Chip colour for a paper: the first group of its category.
+  const groupOfName = new Map(cats.map((c) => [c.name, c.groups?.[0] ?? "other"]));
+  const inGroup = cats.filter((c) => c.groups?.includes(params.group));
+  const chosen = new Set(params.cat === "all" ? [] : params.cat.split(","));
+  // Adds or removes a category from the selection; removing the last one goes back to the whole group.
+  const toggle = (id: string) => {
+    const next = new Set(chosen);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next.size ? [...next].join(",") : "all";
+  };
 
   return (
     <main>
@@ -162,13 +185,32 @@ export default function Feed() {
       </div>
 
       {params.mode !== "rabbithole" && params.mode !== "foryou" ? (
-        <div className="tabs scroll">
-          {[{ id: "all", name: "All categories" }, ...cats].map((c) => (
-            <button key={c.id} className={`tab small${params.cat === c.id ? " active" : ""}`} onClick={() => set({ cat: c.id })}>
-              {c.name}
-            </button>
-          ))}
-        </div>
+        <>
+          <div className="tabs scroll">
+            {[{ id: "all", name: "All" }, ...groups].map((g) => (
+              <button
+                key={g.id}
+                className={`tab small g-${g.id}${params.group === g.id ? " active" : ""}`}
+                onClick={() => set({ group: g.id, cat: "all" })}
+              >
+                {g.name}
+              </button>
+            ))}
+          </div>
+          {params.group !== "all" && inGroup.length > 1 ? (
+            <div className="tabs scroll sub">
+              {[{ id: "all", name: "All in this group" }, ...inGroup].map((c) => (
+                <button
+                  key={c.id}
+                  className={`tab small${(c.id === "all" ? params.cat === "all" : chosen.has(c.id)) ? " active" : ""}`}
+                  onClick={() => set({ cat: c.id === "all" ? "all" : toggle(c.id) })}
+                >
+                  {c.name}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </>
       ) : null}
 
       {data?.mode === "timemachine" && data.year ? <h2 style={{ marginTop: 8 }}>{data.year}</h2> : null}
@@ -188,9 +230,9 @@ export default function Feed() {
           ) : null}
           {data.papers.length === 0 ? <p className="muted">No papers here yet.</p> : null}
           {view === "swipe" && data.papers.length ? (
-            <SwipeDeck papers={data.papers} canAct={owner === true} onRabbitHole={rabbitHole} />
+            <SwipeDeck papers={data.papers} canAct={owner === true} onRabbitHole={rabbitHole} groupOf={(p) => groupOfName.get(p.category ?? "")} />
           ) : (
-            data.papers.map((p) => <PaperCard key={p.key} paper={p} onRabbitHole={rabbitHole} canAct={owner === true} />)
+            data.papers.map((p) => <PaperCard key={p.key} paper={p} onRabbitHole={rabbitHole} canAct={owner === true} group={groupOfName.get(p.category ?? "")} />)
           )}
         </>
       ) : null}

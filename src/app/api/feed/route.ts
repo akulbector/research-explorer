@@ -1,3 +1,4 @@
+import { selectCategories } from "@/lib/groups";
 import { NextResponse } from "next/server";
 import { isOwner } from "@/lib/auth";
 import { VIEW_SECONDS, getDaily, isDailyMode, latestViewKey, viewKey as keyFor } from "@/lib/daily";
@@ -27,6 +28,25 @@ export async function GET(req: Request) {
   try {
     if (isDailyMode(mode)) {
       // Fetched once a day by the scheduled cloud task, for everyone.
+      // Several categories: combine their saved lists, taking turns so each gets an equal share.
+      if (opts.cat?.includes(",")) {
+        const lists = (await Promise.all(opts.cat.split(",").map((id) => getDaily(mode, id, opts.sort)))).filter(
+          (l): l is FeedResponse => l !== null,
+        );
+        if (lists.length) {
+          const seen = new Set<string>();
+          const papers = [];
+          for (let i = 0; papers.length < 60 && lists.some((l) => i < l.papers.length); i++)
+            for (const l of lists) {
+              const p = l.papers[i];
+              if (p && !seen.has(p.key) && papers.length < 60) {
+                seen.add(p.key);
+                papers.push(p);
+              }
+            }
+          return NextResponse.json({ ...lists[0], papers, info: lists[0].info });
+        }
+      }
       const saved = await getDaily(mode, opts.cat, opts.sort);
       if (saved) return NextResponse.json(saved);
       const empty: FeedResponse = {
@@ -52,8 +72,8 @@ export async function GET(req: Request) {
     if (opts.cat && opts.cat !== "all") {
       const all =
         (await getCache<FeedResponse>(keyFor(mode, { ...opts, cat: undefined }))) ?? (await getCache<FeedResponse>(latestViewKey(mode)));
-      const name = (await getCategories()).find((c) => c.id === opts.cat)?.name;
-      if (all && name) return NextResponse.json({ ...all, papers: all.papers.filter((p) => p.category === name) });
+      const names = new Set(selectCategories(await getCategories(), opts.cat).map((c) => c.name));
+      if (all && names.size) return NextResponse.json({ ...all, papers: all.papers.filter((p) => p.category && names.has(p.category)) });
     }
     const latest = await getCache<FeedResponse>(latestKey);
     if (latest)

@@ -19,6 +19,8 @@ Anyone can open the site and read the feeds, library and categories. The buttons
 
 ## Library and categories
 
+Categories belong to groups (Statistics, Machine learning, Decisions and operations, Life sciences, Health and training, Research on research). A category can be in more than one group. The feed filters by group, then by one or more categories in that group. Mixed lists give each group an equal share, split among its categories. The groups are defined in `src/lib/groups.ts`; set a category's groups on the Categories page.
+
 Add papers you liked as links (arXiv, DOI, Semantic Scholar, OpenAlex, PubMed, bioRxiv, any web page) or PDFs. PDFs are parsed in the browser; only the title, identifiers and the first pages of text are sent to the server.
 
 Each added paper is placed in its closest category and becomes an example of it, which strengthens that category's taste profile. If no category is close, the paper stays unplaced and its OpenAlex topic is suggested as a new category. You can change any placement by hand.

@@ -39,6 +39,8 @@ export type Category = {
   openalexTopics: string[];
   enabled: boolean;
   position: number;
+  /** Group ids from GROUPS in lib/groups.ts. Missing means the default for this category id. */
+  groups?: string[];
 };
 
 export type Reaction = { key: string; value: number; via: string; createdAt: string };

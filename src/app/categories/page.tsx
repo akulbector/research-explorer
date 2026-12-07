@@ -3,18 +3,20 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Placement, Rated } from "@/lib/db";
 import { useOwner } from "@/lib/owner";
+import type { Group } from "@/lib/groups";
 import type { Category } from "@/lib/types";
 
-type Draft = { id?: string; name: string; description: string; keywords: string; arxiv: string; openalex: string; enabled: boolean };
+type Draft = { id?: string; name: string; description: string; keywords: string; arxiv: string; openalex: string; enabled: boolean; groups: string[] };
 
-const empty: Draft = { name: "", description: "", keywords: "", arxiv: "", openalex: "", enabled: true };
+const empty: Draft = { name: "", description: "", keywords: "", arxiv: "", openalex: "", enabled: true, groups: [] };
 
 function toDraft(c: Category): Draft {
-  return { id: c.id, name: c.name, description: c.description, keywords: c.keywords.join(", "), arxiv: c.arxiv ?? "", openalex: c.openalex ?? "", enabled: c.enabled };
+  return { id: c.id, name: c.name, description: c.description, keywords: c.keywords.join(", "), arxiv: c.arxiv ?? "", openalex: c.openalex ?? "", enabled: c.enabled, groups: c.groups ?? [] };
 }
 
 export default function Categories() {
   const [cats, setCats] = useState<Category[]>([]);
+  const [groups, setGroups] = useState<Group[]>([]);
   const [examples, setExamples] = useState<Record<string, Rated[]>>({});
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>(empty);
@@ -25,6 +27,7 @@ export default function Categories() {
   const refresh = useCallback(async () => {
     const [c, lib] = await Promise.all([fetch("/api/categories").then((r) => r.json()), fetch("/api/library").then((r) => r.json())]);
     setCats(c.categories ?? []);
+    setGroups(c.groups ?? []);
     const pl = (lib.placements ?? {}) as Record<string, Placement>;
     const byCat: Record<string, Rated[]> = {};
     for (const r of (lib.rated ?? []) as Rated[]) {
@@ -54,6 +57,7 @@ export default function Categories() {
           arxiv: d.arxiv,
           openalex: d.openalex,
           enabled: d.enabled,
+          groups: d.groups.length ? d.groups : ["other"],
           position,
           openalexTopics: d.id ? cats.find((c) => c.id === d.id)?.openalexTopics : undefined,
         },
@@ -105,6 +109,25 @@ export default function Categories() {
         </label>
         <input type="text" value={draft.openalex} onChange={(e) => setDraft({ ...draft, openalex: e.target.value })} />
       </div>
+      <div className="field">
+        <label>Groups. A category can be in more than one.</label>
+        <div className="row">
+          {groups
+            .filter((g) => g.id !== "other")
+            .map((g) => (
+              <label key={g.id} className="row small" style={{ gap: 4 }}>
+                <input
+                  type="checkbox"
+                  checked={draft.groups.includes(g.id)}
+                  onChange={(e) =>
+                    setDraft({ ...draft, groups: e.target.checked ? [...draft.groups, g.id] : draft.groups.filter((x) => x !== g.id) })
+                  }
+                />
+                {g.name}
+              </label>
+            ))}
+        </div>
+      </div>
       <div className="actions">
         <button className="btn primary" onClick={() => save(draft, position)}>
           Save
@@ -116,35 +139,21 @@ export default function Categories() {
     </div>
   );
 
-  return (
-    <main>
-      <h1>Categories</h1>
-      <p className="muted">
-        Each category defines what the feed pulls from arXiv and OpenAlex. Its description, keywords and example papers make up the taste
-        profile that ranks results.
-      </p>
-      {error ? <div className="warn">{error}</div> : null}
-      <div className="row" style={{ margin: "12px 0" }}>
-        <button
-          className="btn primary"
-          disabled={!owner}
-          title={lock}
-          onClick={() => {
-            setDraft(empty);
-            setEditing("__new");
-          }}
-        >
-          New category
-        </button>
-      </div>
-      {editing === "__new" ? form(() => setEditing(null)) : null}
-      {cats.map((c) =>
+  const card = (c: Category, g: Group) =>
         editing === c.id ? (
-          <div key={c.id}>{form(() => setEditing(null), c.position)}</div>
+          <div key={`${g.id}:${c.id}`}>{form(() => setEditing(null), c.position)}</div>
         ) : (
-          <div key={c.id} className={`card${c.enabled ? "" : " done"}`}>
+          <div key={`${g.id}:${c.id}`} className={`card${c.enabled ? "" : " done"}`}>
             <div className="row">
-              <h3 className="grow">{c.name}</h3>
+              <h3 className="grow">
+                {c.name}
+                {(c.groups ?? []).length > 1 ? (
+                  <span className="small muted" style={{ fontWeight: 400 }}>
+                    {" "}
+                    (also in {groups.filter((x) => x.id !== g.id && c.groups?.includes(x.id)).map((x) => x.name).join(", ")})
+                  </span>
+                ) : null}
+              </h3>
               <button className="btn small" onClick={() => toggle(c)} disabled={!owner} title={lock}>
                 {c.enabled ? "Turn off" : "Turn on"}
               </button>
@@ -190,8 +199,38 @@ export default function Categories() {
               </div>
             ) : null}
           </div>
-        ),
-      )}
+        );
+
+  return (
+    <main>
+      <h1>Categories</h1>
+      <p className="muted">
+        Each category defines what the feed pulls from arXiv and OpenAlex. Its description, keywords and example papers make up the taste
+        profile that ranks results.
+      </p>
+      {error ? <div className="warn">{error}</div> : null}
+      <div className="row" style={{ margin: "12px 0" }}>
+        <button
+          className="btn primary"
+          disabled={!owner}
+          title={lock}
+          onClick={() => {
+            setDraft(empty);
+            setEditing("__new");
+          }}
+        >
+          New category
+        </button>
+      </div>
+      {editing === "__new" ? form(() => setEditing(null)) : null}
+      {groups
+        .filter((g) => cats.some((c) => c.groups?.includes(g.id)))
+        .map((g) => (
+          <section key={g.id}>
+            <h2 className={`group-title g-${g.id}`}>{g.name}</h2>
+            {cats.filter((c) => c.groups?.includes(g.id)).map((c) => card(c, g))}
+          </section>
+        ))}
     </main>
   );
 }

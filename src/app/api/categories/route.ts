@@ -1,3 +1,4 @@
+import { GROUPS, OTHER } from "@/lib/groups";
 import { NextResponse } from "next/server";
 import { deleteCategory, getCategories, saveCategory } from "@/lib/db";
 import { fail } from "@/lib/http";
@@ -9,7 +10,7 @@ export const runtime = "nodejs";
 
 export async function GET() {
   try {
-    return NextResponse.json({ categories: await getCategories() });
+    return NextResponse.json({ categories: await getCategories(), groups: [...GROUPS, OTHER] });
   } catch (e) {
     return fail(e);
   }
@@ -35,6 +36,7 @@ export async function POST(req: Request) {
       openalexTopics: category.openalexTopics ?? existing?.openalexTopics ?? [],
       enabled: category.enabled ?? true,
       position: category.position ?? existing?.position ?? all.length,
+      groups: category.groups ?? existing?.groups,
     };
     if (!c.arxiv && !c.openalex && !c.openalexTopics.length)
       return fail(new Error("Give the category an arXiv query, an OpenAlex query, or both."), 400);

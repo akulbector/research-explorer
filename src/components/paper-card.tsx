@@ -24,11 +24,13 @@ type CardProps = {
   onRabbitHole?: (p: Paper) => void;
   /** Swipe view: votes come from swiping, so the vote buttons are left out and the abstract is shown in full. */
   swipe?: boolean;
+  /** Group id of the paper's category, for the chip colour. */
+  group?: string;
   /** Called after a reaction is saved. */
   onReacted?: (v: CardState) => void;
 };
 
-export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted }: CardProps) {
+export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group }: CardProps) {
   const [state, setState] = useState<CardState>(null);
   const [open, setOpen] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -69,7 +71,7 @@ export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted }: Car
         ) : null}
       </div>
       <div className="chips">
-        {paper.category ? <span className="chip cat">{paper.category}</span> : null}
+        {paper.category ? <span className={`chip cat${group ? ` g-${group}` : ""}`}>{paper.category}</span> : null}
         {paper.citations !== undefined ? <span className="chip">{fmt(paper.citations)} citations</span> : null}
         {paper.citationsPerYear !== undefined && paper.citations ? <span className="chip">{fmt(paper.citationsPerYear)} per year</span> : null}
         {paper.hf ? <span className="chip">Hugging Face ▲{paper.hf}</span> : null}
