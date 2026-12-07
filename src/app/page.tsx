@@ -6,12 +6,12 @@ import { useOwner } from "@/lib/owner";
 import type { Category, FeedResponse, Mode, Paper } from "@/lib/types";
 
 const MODES: { id: Mode; label: string; hint: string }[] = [
-  { id: "new", label: "New", hint: "Last 7 days" },
-  { id: "classics", label: "Classics", hint: "Most cited" },
-  { id: "timemachine", label: "Time machine", hint: "A random year, picked each day" },
-  { id: "rising", label: "Rising", hint: "Last 3 years" },
-  { id: "rabbithole", label: "Rabbit hole", hint: "Citations of your likes" },
-  { id: "foryou", label: "For you", hint: "Recommended" },
+  { id: "new", label: "New", hint: "last 7 days" },
+  { id: "classics", label: "Classics", hint: "most cited" },
+  { id: "timemachine", label: "Time machine", hint: "a random year, picked each day" },
+  { id: "rising", label: "Rising", hint: "last 3 years" },
+  { id: "rabbithole", label: "Rabbit hole", hint: "citations of your likes" },
+  { id: "foryou", label: "For you", hint: "recommended from your likes" },
 ];
 
 // Fetched once a day by the scheduled cloud task. The feed only shows the saved lists.
@@ -83,30 +83,18 @@ export default function Feed() {
 
   return (
     <main>
-      <div className="tabs">
-        {MODES.map((m) => (
-          <button
-            key={m.id}
-            className={`tab${params.mode === m.id ? " active" : ""}`}
-            title={m.hint}
-            onClick={() => set({ mode: m.id, sort: "", seedKey: "" })}
-          >
-            {m.label}
-          </button>
-        ))}
-      </div>
-
       <div className="controls">
-        {params.mode !== "rabbithole" && params.mode !== "foryou" ? (
-          <select value={params.cat} onChange={(e) => set({ cat: e.target.value })} aria-label="Category">
-            <option value="all">All categories</option>
-            {cats.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        ) : null}
+        <select
+          value={params.mode}
+          onChange={(e) => set({ mode: e.target.value as Mode, sort: "", seedKey: "" })}
+          aria-label="Mode"
+        >
+          {MODES.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.label}: {m.hint}
+            </option>
+          ))}
+        </select>
 
         {params.mode === "new" ? (
           <select value={params.sort} onChange={(e) => set({ sort: e.target.value })} aria-label="Sort">
@@ -144,6 +132,16 @@ export default function Feed() {
           </button>
         )}
       </div>
+
+      {params.mode !== "rabbithole" && params.mode !== "foryou" ? (
+        <div className="tabs">
+          {[{ id: "all", name: "All categories" }, ...cats].map((c) => (
+            <button key={c.id} className={`tab small${params.cat === c.id ? " active" : ""}`} onClick={() => set({ cat: c.id })}>
+              {c.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       {data?.mode === "timemachine" && data.year ? <h2 style={{ marginTop: 8 }}>{data.year}</h2> : null}
       {data?.warnings.map((w) => (
