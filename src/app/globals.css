@@ -29,7 +29,7 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 15px; line-height: 1.5; }
+html, body { overflow-x: clip; overscroll-behavior-x: none; margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 15px; line-height: 1.5; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.25; }
@@ -105,9 +105,10 @@ details summary { cursor: pointer; color: var(--muted); }
 code { background: var(--chip); padding: 1px 5px; border-radius: 4px; font-size: 0.85em; }
 select { max-width: 100%; }
 
-.deck { max-width: 640px; margin: 0 auto; }
-.swipe { position: relative; touch-action: pan-y; user-select: none; cursor: grab; }
-.swipe .card { max-height: 68vh; overflow-y: auto; }
+.deck { max-width: 640px; margin: 0 auto; overflow-x: clip; }
+.swipe { position: relative; user-select: none; cursor: grab; }
+/* Horizontal finger moves drag the card; vertical ones scroll the page. */
+.swipe, .swipe * { touch-action: pan-y; }
 .swipe-label { position: absolute; top: 12px; z-index: 1; padding: 4px 12px; border-radius: 8px; font-weight: 700; border: 2px solid; background: var(--panel); }
 .swipe-label.up { left: 12px; color: var(--good); border-color: var(--good); }
 .swipe-label.down { right: 12px; color: var(--bad); border-color: var(--bad); }

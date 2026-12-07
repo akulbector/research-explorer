@@ -87,7 +87,9 @@ export function SwipeDeck({
           // Leave buttons and links clickable.
           if ((e.target as HTMLElement).closest("a, button")) return;
           start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-          e.currentTarget.setPointerCapture(e.pointerId);
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {}
         }}
         onPointerMove={(e) => {
           if (start.current?.id === e.pointerId) setDx(e.clientX - start.current.x);
