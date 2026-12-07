@@ -92,7 +92,6 @@ export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group
           ) : null}
         </span>
         {paper.citations !== undefined ? <span className="chip">{fmt(paper.citations)} citations</span> : null}
-        {paper.citationsPerYear !== undefined && paper.citations ? <span className="chip">{fmt(paper.citationsPerYear)} per year</span> : null}
         {paper.hf ? <span className="chip">Hugging Face ▲{paper.hf}</span> : null}
         {paper.bsky ? <span className="chip">Bluesky {fmt(paper.bsky)}</span> : null}
       </div>
