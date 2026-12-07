@@ -1,4 +1,5 @@
 import { categoryWeights, selectCategories } from "./groups";
+import { matchCategories, MIN_SIMILARITY } from "./embed";
 import { cached, getCategories, getPlacements, getRated, type Placement, type Rated } from "./db";
 import { arxivRecent, matchesArxivQuery, parseArxivQuery } from "./sources/arxiv";
 import { recentBuzz } from "./sources/buzz";
@@ -80,34 +81,48 @@ type Ctx = {
   opts: FeedOptions;
 };
 
-function attach(
+// Results this far from their category are dropped. OpenAlex matches query words anywhere in the abstract,
+// so highly cited off-topic papers otherwise get in. MIN_RELEVANCE is for the TF-IDF similarity, used for
+// papers without a Voyage embedding; MIN_SIMILARITY (in embed.ts) is for the Voyage similarity.
+export const MIN_RELEVANCE = 0.04;
+
+// Voyage similarities of on-topic papers run from about 0.42 to 0.65, against about 0.07 to 0.18 for TF-IDF.
+// This maps them onto about the same range, so the other parts of the score keep their weight.
+const voyageScore = (sim: number) => 0.5 * (sim - 0.3);
+
+/**
+ * Scores each paper and picks its category. The category and the category part of the score come from
+ * Voyage embeddings when they are available, and from the TF-IDF profile otherwise. Also returns the
+ * papers close enough to their category to keep. With tfidfCutoff false, papers without an embedding are all kept.
+ */
+async function attach(
   ctx: Ctx,
   pool: Paper[],
   extra: (p: Paper) => number,
   allowedFor?: (p: Paper) => Set<string> | undefined,
-): Paper[] {
+  tfidfCutoff = true,
+): Promise<{ papers: Paper[]; onTopic: (p: Paper) => boolean }> {
   const profile = buildProfile(ctx.allCats, ctx.rated, pool, ctx.placements);
   const names = new Map(ctx.allCats.map((c) => [c.id, c.name]));
-  return pool.map((p) => {
+  const matches = await matchCategories(ctx.allCats, pool, (e) => ctx.warn.add(e, "Voyage embeddings"), allowedFor);
+  const keep = new Set<string>();
+  const papers = pool.map((p) => {
     const s = scorePaper(profile, p, allowedFor?.(p));
-    relevance.set(p.key, s.catSim);
+    const m = matches?.get(p.key);
+    if (m ? m.sim >= MIN_SIMILARITY : !tfidfCutoff || s.catSim >= MIN_RELEVANCE) keep.add(p.key);
+    const cat = m ? m.category : s.category;
     return {
       ...p,
-      score: s.score + extra(p),
-      category: s.category ? names.get(s.category) : undefined,
+      score: s.score - s.catSim + (m ? voyageScore(m.sim) : s.catSim) + extra(p),
+      category: cat ? names.get(cat) : undefined,
       similarTo: s.similarTo,
     };
   });
+  return { papers, onTopic: (p) => keep.has(p.key) };
 }
 
-// Category similarity from the last attach() call, used to drop off-topic matches.
-const relevance = new Map<string, number>();
-// Results whose text is this far from their category's profile are dropped. OpenAlex matches
-// query words anywhere in the abstract, so highly cited off-topic papers otherwise get in.
-export const MIN_RELEVANCE = 0.04;
-
 // Merge per-category lists by rank within each category, so large fields don't crowd out small ones.
-function mergeByRank(ctx: Ctx, lists: Map<string, Paper[]>, rankKey: (p: Paper) => number, limit: number) {
+async function mergeByRank(ctx: Ctx, lists: Map<string, Paper[]>, rankKey: (p: Paper) => number, limit: number) {
   const pool: Paper[] = [];
   const rankFrac = new Map<string, number>();
   const home = new Map<string, string>();
@@ -126,8 +141,8 @@ function mergeByRank(ctx: Ctx, lists: Map<string, Paper[]>, rankKey: (p: Paper) 
       }
     });
   }
-  const ranked = attach(ctx, pool, (p) => 1.2 * (rankFrac.get(p.key) ?? 0), (p) => new Set([home.get(p.key) ?? ""]));
-  const sorted = dedupeTitles(ranked.filter((p) => (relevance.get(p.key) ?? 0) >= MIN_RELEVANCE).sort((a, b) => (b.score ?? 0) - (a.score ?? 0)));
+  const { papers: ranked, onTopic } = await attach(ctx, pool, (p) => 1.2 * (rankFrac.get(p.key) ?? 0), (p) => new Set([home.get(p.key) ?? ""]));
+  const sorted = dedupeTitles(ranked.filter(onTopic).sort((a, b) => (b.score ?? 0) - (a.score ?? 0)));
   return fairShare(ctx, sorted, home, limit).map(trim);
 }
 
@@ -213,12 +228,14 @@ async function modeNew(ctx: Ctx): Promise<Partial<FeedResponse>> {
     p.hf = b?.hf;
     p.bsky = b?.bsky;
   }
-  const ranked = attach(
+  const attached = await attach(
     ctx,
     fresh,
     (p) => 0.06 * Math.log1p(p.hf ?? 0) + 0.04 * Math.log1p(p.bsky ?? 0),
     (p) => allowed.get(p.key),
+    false,
   );
+  const ranked = attached.papers.filter(attached.onTopic);
   if (ctx.opts.sort === "buzz") {
     // Buzz ranks by Hugging Face upvotes and Bluesky activity only. Ties, including papers with none, put arXiv
     // papers first (they come from each category's arXiv subjects, so they are on topic), then newest first.
@@ -230,7 +247,7 @@ async function modeNew(ctx: Ctx): Promise<Partial<FeedResponse>> {
   ranked.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
   return {
     papers: dedupeTitles(ranked).slice(0, 80),
-    info: `${fresh.length} papers from the last 7 days (${arxivPapers.length} from arXiv before category filtering).`,
+    info: `${ranked.length} of ${fresh.length} papers from the last 7 days are close enough to their category to show (${arxivPapers.length} from arXiv before category filtering).`,
   };
 }
 
@@ -242,7 +259,7 @@ async function modeClassics(ctx: Ctx): Promise<Partial<FeedResponse>> {
   );
   const byPerYear = ctx.opts.sort === "peryear";
   return {
-    papers: mergeByRank(ctx, lists, (p) => (byPerYear ? (p.citationsPerYear ?? 0) : (p.citations ?? 0)), 60),
+    papers: await mergeByRank(ctx, lists, (p) => (byPerYear ? (p.citationsPerYear ?? 0) : (p.citations ?? 0)), 60),
     info: "Most-cited work in each category, ranked within its category so that large fields do not crowd out small ones. Papers you have reacted to are skipped.",
   };
 }
@@ -268,7 +285,7 @@ async function modeTimeMachine(ctx: Ctx): Promise<Partial<FeedResponse>> {
       ).map(trim),
     ),
   );
-  const papers = mergeByRank(ctx, lists, (p) => p.citations ?? 0, 60);
+  const papers = await mergeByRank(ctx, lists, (p) => p.citations ?? 0, 60);
   return {
     year: y,
     papers,
@@ -298,7 +315,7 @@ async function modeRising(ctx: Ctx): Promise<Partial<FeedResponse>> {
       p.citationsPerYear = (p.citations ?? 0) / age;
     }
   return {
-    papers: mergeByRank(ctx, lists, (p) => p.citationsPerYear ?? 0, 60),
+    papers: await mergeByRank(ctx, lists, (p) => p.citationsPerYear ?? 0, 60),
     info: "Papers from the last 3 years ranked by citations per year since publication.",
   };
 }
@@ -334,7 +351,7 @@ async function modeRabbitHole(ctx: Ctx): Promise<Partial<FeedResponse>> {
     }
   }
   const list = [...pool.values()];
-  const ranked = attach(ctx, list, (p) => {
+  const { papers: ranked } = await attach(ctx, list, (p) => {
     const x = pool.get(p.key)!;
     return 0.08 * Math.log1p(p.citations ?? 0) + 0.25 * (x.rel.length - 1) + (x.infl ? 0.1 : 0);
   });
@@ -360,7 +377,7 @@ async function modeForYou(ctx: Ctx): Promise<Partial<FeedResponse>> {
     ctx.warn.add(e, "Semantic Scholar recommendations failed");
     return [] as Paper[];
   });
-  const ranked = attach(ctx, recs.filter((p) => !ctx.exclude.has(p.key)), () => 0);
+  const { papers: ranked } = await attach(ctx, recs.filter((p) => !ctx.exclude.has(p.key)), () => 0);
   ranked.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
   return { papers: dedupeTitles(ranked), info: "Semantic Scholar recommendations from the papers you liked and disliked, re-ranked by your taste profile." };
 }

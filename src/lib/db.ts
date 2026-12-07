@@ -62,6 +62,11 @@ export async function db(): Promise<SQL> {
          key text PRIMARY KEY,
          value jsonb NOT NULL
        )`,
+      `CREATE TABLE IF NOT EXISTS ${s}.embeddings (
+         key text PRIMARY KEY,
+         vec text NOT NULL,
+         created_at timestamptz NOT NULL DEFAULT now()
+       )`,
     ];
     g.reSchema = sql
       .transaction(statements.map((q) => sql.query(q)))

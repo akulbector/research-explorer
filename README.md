@@ -11,6 +11,8 @@ A personal research feed. It pulls papers from arXiv, OpenAlex and Semantic Scho
 - **Rabbit hole**: references and citations of the papers you liked, from Semantic Scholar. Papers connected to several of your likes rank higher.
 - **For you**: Semantic Scholar recommendations from your likes and dislikes.
 
+Each paper's category comes from Voyage AI embeddings (`voyage-4-lite`): the paper's title and abstract against each category's name, description and keywords. New, Classics, Time machine and Rising drop papers whose similarity to their category is below 0.42; on 102 hand-labelled papers from New this kept 53 of 55 on-topic papers and dropped 40 of 47 off-topic ones. Vectors are stored in the database, so each paper is embedded once. Without `VOYAGE_API_KEY`, or when Voyage fails, the feed falls back to the TF-IDF taste profile.
+
 Classics, Rising and Time machine are fetched once a day by the scheduled Claude review (see below). The feed only shows those saved lists and never queries OpenAlex for them on demand.
 
 ## Access
@@ -23,7 +25,7 @@ Categories belong to groups: Stats, ML, Algos (optimization, warehouse data, che
 
 Add papers you liked as links (arXiv, DOI, Semantic Scholar, OpenAlex, PubMed, bioRxiv, any web page) or PDFs. PDFs are parsed in the browser; only the title, identifiers and the first pages of text are sent to the server.
 
-Each added paper is placed in its closest category and becomes an example of it, which strengthens that category's taste profile. If no category is close, the paper stays unplaced and its OpenAlex topic is suggested as a new category. You can change any placement by hand.
+Each added paper is placed in its closest category (by embedding similarity, 0.42 or more) and becomes an example of it, which strengthens that category's taste profile. If no category is close, the paper stays unplaced and its OpenAlex topic is suggested as a new category. You can change any placement by hand.
 
 ## Scheduled Claude review
 

@@ -1,8 +1,9 @@
 import { getCategories, getPlacements, getRated, q, setPlacement, type Placement } from "./db";
+import { matchCategories, MIN_SIMILARITY } from "./embed";
 import { buildProfile, scorePaper } from "./taste";
 import type { Paper } from "./types";
 
-// TF-IDF cosine between a paper and a category profile. Measured on known papers: correct
+// Without Voyage embeddings: TF-IDF cosine between a paper and a category profile. Measured on known papers: correct
 // categories scored 0.07-0.18 and at least 2.5x the runner-up; unrelated papers stayed under 0.05.
 const PLACE_SURE = 0.12;
 const PLACE_MIN = 0.06;
@@ -16,6 +17,20 @@ export async function placePaper(p: Paper): Promise<Placement> {
   if (existing && existing.by !== "auto") return existing;
   const others = rated.filter((r) => r.key !== p.key);
   placements.delete(p.key);
+  // Voyage embeddings when available: place the paper in its closest category if it is close enough.
+  const m = (await matchCategories(cats, [p], (e) => console.warn("Voyage embeddings failed:", e)))?.get(p.key);
+  if (m) {
+    const best = cats.find((c) => c.id === m.category)!;
+    if (m.sim >= MIN_SIMILARITY) {
+      const why = `Closest category (embedding similarity ${m.sim.toFixed(2)})`;
+      await setPlacement(p.key, best.id, "auto", why);
+      return { category: best.id, by: "auto", why };
+    }
+    const why = `No category is close. The nearest is ${best.name} (embedding similarity ${m.sim.toFixed(2)}).`;
+    await setPlacement(p.key, null, "auto", why);
+    await suggestFromTopic(p, cats.flatMap((c) => c.openalexTopics));
+    return { category: null, by: "auto", why };
+  }
   const profile = buildProfile(cats, others, [p], placements);
   const sims = cats
     .map((c) => ({ c, s: scorePaper(profile, p, new Set([c.id])).catSim }))
