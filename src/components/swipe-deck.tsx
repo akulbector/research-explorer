@@ -29,6 +29,12 @@ export function SwipeDeck({
   const [dx, setDx] = useState(0);
   const [leaving, setLeaving] = useState<0 | 1 | -1>(0);
   const [err, setErr] = useState<string | null>(null);
+  // The last action, so an accidental swipe can be undone for a few seconds.
+  const [last, setLast] = useState<{ index: number; paper: Paper; label: string; saved: boolean } | null>(null);
+  const undoTimer = useRef<number | undefined>(undefined);
+  // A vote still being saved. Undo waits for it, and cancels the move to the next card.
+  const pending = useRef<Promise<unknown> | null>(null);
+  const voteSeq = useRef(0);
   const start = useRef<{ x: number; y: number; id: number; captured: boolean } | null>(null);
   const deck = useRef<HTMLDivElement>(null);
   const paper = papers[index];
@@ -51,23 +57,57 @@ export function SwipeDeck({
   useEffect(() => {
     // A new list starts from its first paper, or from the card the feed returns to.
     setIndex(startRef.current);
+    setLast(null);
   }, [papers]);
   useEffect(() => {
     onIndex?.(index);
   }, [index, onIndex]);
 
-  async function vote(v: 1 | -1) {
-    if (!paper || leaving) return;
-    setErr(null);
-    setLeaving(v);
-    if (canAct) {
+  function remember(label: string, saved: boolean) {
+    if (!paper) return;
+    setLast({ index, paper, label, saved });
+    window.clearTimeout(undoTimer.current);
+    undoTimer.current = window.setTimeout(() => setLast(null), 8000);
+  }
+
+  async function undo() {
+    if (!last) return;
+    window.clearTimeout(undoTimer.current);
+    setLast(null);
+    voteSeq.current++;
+    setLeaving(0);
+    setDx(0);
+    setIndex(last.index);
+    if (last.saved) {
       try {
-        await react(paper, v);
+        await pending.current?.catch(() => {});
+        await react(last.paper, null);
       } catch (e) {
         setErr(e instanceof Error ? e.message : String(e));
       }
     }
-    setTimeout(next, 180);
+  }
+
+  function skip() {
+    remember("Skipped", false);
+    next();
+  }
+
+  async function vote(v: 1 | -1) {
+    if (!paper || leaving) return;
+    setErr(null);
+    remember(v === 1 ? "Upvoted" : "Downvoted", canAct);
+    setLeaving(v);
+    const seq = ++voteSeq.current;
+    if (canAct) {
+      pending.current = react(paper, v);
+      try {
+        await pending.current;
+      } catch (e) {
+        setErr(e instanceof Error ? e.message : String(e));
+      }
+    }
+    setTimeout(() => seq === voteSeq.current && next(), 180);
   }
 
   function next() {
@@ -146,12 +186,22 @@ export function SwipeDeck({
           group={groupOf?.(paper)}
           swipe
           onRabbitHole={onRabbitHole}
-          onReacted={(v: CardState) => v === 0 && next()}
-          onSkip={next}
+          onReacted={(v: CardState) => {
+            if (v !== 0) return;
+            remember("Marked as read", true);
+            next();
+          }}
+          onSkip={skip}
           position={`${index + 1}/${papers.length}`}
         />
       </div>
       {err ? <div className="error small">{err}</div> : null}
+      {last ? (
+        <div className="toast" role="status">
+          {last.label}
+          <button onClick={undo}>Undo</button>
+        </div>
+      ) : null}
     </div>
   );
 }
