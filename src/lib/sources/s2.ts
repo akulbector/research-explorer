@@ -71,6 +71,17 @@ export function s2Id(p: Pick<Paper, "s2" | "arxiv" | "doi">): string | null {
   return null;
 }
 
+/** Semantic Scholar id for a paper key such as "arxiv:2401.00001", "doi:10.1/x" or "s2:abc". Other keys have none. */
+export function s2IdFromKey(key: string): string | null {
+  const [kind, ...rest] = key.split(":");
+  const v = rest.join(":");
+  if (!v) return null;
+  if (kind === "arxiv") return `arXiv:${v}`;
+  if (kind === "doi") return `DOI:${v}`;
+  if (kind === "s2") return v;
+  return null;
+}
+
 export async function s2Paper(id: string): Promise<Paper | null> {
   const data = (await s2(`/graph/v1/paper/${encodeURIComponent(id)}?fields=${FIELDS}`)) as S2Paper | null;
   return data ? s2ToPaper(data) : null;

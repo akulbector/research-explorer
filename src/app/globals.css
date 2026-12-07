@@ -113,7 +113,17 @@ select { max-width: 100%; }
 .swipe-label { position: absolute; top: 12px; z-index: 1; padding: 4px 12px; border-radius: 8px; font-weight: 700; border: 2px solid; background: var(--panel); }
 .swipe-label.up { left: 12px; color: var(--good); border-color: var(--good); }
 .swipe-label.down { right: 12px; color: var(--bad); border-color: var(--bad); }
-.deck-buttons { justify-content: center; margin-top: 6px; }
+.card.fit { display: flex; flex-direction: column; height: var(--deck-h, 70vh); margin-bottom: 0; }
+.abstract-box { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.abstract-box.clipped { cursor: pointer; }
+.abstract-box.clipped::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3.5em; background: linear-gradient(transparent, var(--panel)); pointer-events: none; }
+.abstract-box .more { position: absolute; right: 0; bottom: 2px; z-index: 1; }
+.actions .end { margin-left: auto; }
+.skip { float: right; font-family: var(--sans); font-weight: 400; font-size: 0.85rem; line-height: 1.5; color: var(--muted); background: none; border: 0; padding: 2px 0 6px 10px; cursor: pointer; white-space: nowrap; }
+dialog.sheet { margin: auto auto 0; width: 100%; max-width: 640px; max-height: 85dvh; box-sizing: border-box; border: 1px solid var(--line); border-bottom: 0; border-radius: 14px 14px 0 0; background: var(--panel); color: var(--text); padding: 14px 16px 28px; overflow-y: auto; }
+dialog.sheet::backdrop { background: rgb(0 0 0 / 0.5); }
+.sheet-head { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.sheet-head h3 { margin: 0; }
 
 /* One colour per category group, used on category chips and group buttons. */
 .g-stats { --gc: #3b78b8; }

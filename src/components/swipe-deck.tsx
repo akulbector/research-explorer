@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PaperCard, react, type CardState } from "@/components/paper-card";
 import type { Paper } from "@/lib/types";
 
@@ -23,8 +23,22 @@ export function SwipeDeck({
   const [dx, setDx] = useState(0);
   const [leaving, setLeaving] = useState<0 | 1 | -1>(0);
   const [err, setErr] = useState<string | null>(null);
-  const start = useRef<{ x: number; y: number; id: number } | null>(null);
+  const start = useRef<{ x: number; y: number; id: number; captured: boolean } | null>(null);
+  const deck = useRef<HTMLDivElement>(null);
   const paper = papers[index];
+
+  // The card fills the screen below the controls.
+  useLayoutEffect(() => {
+    function fit() {
+      const el = deck.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      el.style.setProperty("--deck-h", `${Math.max(360, window.innerHeight - top - 10)}px`);
+    }
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  });
 
   useEffect(() => {
     // A new list starts from its first paper.
@@ -54,6 +68,7 @@ export function SwipeDeck({
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (document.querySelector("dialog[open]")) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
       if (e.key === "ArrowRight") vote(1);
       if (e.key === "ArrowLeft") vote(-1);
@@ -76,7 +91,7 @@ export function SwipeDeck({
   const hint = offset > 40 ? "up" : offset < -40 ? "down" : null;
 
   return (
-    <div className="deck">
+    <div className="deck" ref={deck}>
       <div
         className="swipe"
         style={{
@@ -84,15 +99,22 @@ export function SwipeDeck({
           transition: start.current ? "none" : "transform 0.18s ease-out",
         }}
         onPointerDown={(e) => {
-          // Leave buttons and links clickable.
-          if ((e.target as HTMLElement).closest("a, button")) return;
-          start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-          try {
-            e.currentTarget.setPointerCapture(e.pointerId);
-          } catch {}
+          // Leave buttons, links and the abstract sheet alone.
+          if ((e.target as HTMLElement).closest("a, button, dialog")) return;
+          start.current = { x: e.clientX, y: e.clientY, id: e.pointerId, captured: false };
         }}
         onPointerMove={(e) => {
-          if (start.current?.id === e.pointerId) setDx(e.clientX - start.current.x);
+          const s = start.current;
+          if (s?.id !== e.pointerId) return;
+          const d = e.clientX - s.x;
+          // Capture only once the finger has moved, so a tap still reaches the abstract.
+          if (!s.captured && Math.abs(d) > 6) {
+            s.captured = true;
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {}
+          }
+          if (s.captured) setDx(d);
         }}
         onPointerUp={(e) => {
           if (start.current?.id !== e.pointerId) return;
@@ -107,18 +129,18 @@ export function SwipeDeck({
         }}
       >
         {hint ? <div className={`swipe-label ${hint}`}>{hint === "up" ? "▲" : "▼"}</div> : null}
-        <PaperCard key={paper.key} paper={paper} canAct={canAct} group={groupOf?.(paper)} swipe onRabbitHole={onRabbitHole} onReacted={(v: CardState) => v === 0 && next()} />
-      </div>
-      <div className="row deck-buttons">
-        <button className="btn icon" onClick={() => vote(-1)} disabled={!canAct} aria-label="Downvote" title={canAct ? "Downvote" : "Sign in to use this"}>
-          ▼
-        </button>
-        <button className="btn" onClick={() => next()} title="Swipe or press → to upvote, ← to downvote">
-          Skip · {index + 1}/{papers.length}
-        </button>
-        <button className="btn icon" onClick={() => vote(1)} disabled={!canAct} aria-label="Upvote" title={canAct ? "Upvote" : "Sign in to use this"}>
-          ▲
-        </button>
+        <PaperCard
+          key={paper.key}
+          paper={paper}
+          canAct={canAct}
+          group={groupOf?.(paper)}
+          swipe
+          onRabbitHole={onRabbitHole}
+          onReacted={(v: CardState) => v === 0 && next()}
+          onVote={vote}
+          onSkip={next}
+          position={`${index + 1}/${papers.length}`}
+        />
       </div>
       {err ? <div className="error small">{err}</div> : null}
     </div>
