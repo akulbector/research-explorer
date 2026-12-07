@@ -31,9 +31,11 @@ type CardProps = {
   /** Swipe view: skip handler, and the card's place in the list, such as "3/80". */
   onSkip?: () => void;
   position?: string;
+  /** Leave out the year, as in New, where every paper is from this week. */
+  hideYear?: boolean;
 };
 
-export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group, onSkip, position }: CardProps) {
+export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group, onSkip, position, hideYear }: CardProps) {
   const [state, setState] = useState<CardState>(null);
   const [open, setOpen] = useState(false);
   const [perYear, setPerYear] = useState(false);
@@ -82,7 +84,7 @@ export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group
       <div className="meta">
         {paper.category ? <span className={`chip cat${group ? ` g-${group}` : ""}`}>{paper.category}</span> : null}
         <span title={authors.join(", ")}>
-          {[authorText, paper.year].filter(Boolean).join(" · ")}
+          {[authorText, hideYear ? undefined : paper.year].filter(Boolean).join(" · ")}
           {paper.pdfUrl ? (
             <>
               {" · "}

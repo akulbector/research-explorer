@@ -253,6 +253,7 @@ export default function Feed() {
           {data.papers.length === 0 ? <p className="muted">{data.info ?? "No papers."}</p> : null}
           {view === "swipe" && data.papers.length ? (
             <SwipeDeck
+              hideYear={params.mode === "new"}
               papers={data.papers}
               startIndex={resume}
               onIndex={(i) => {
@@ -265,6 +266,7 @@ export default function Feed() {
           ) : (
             data.papers.map((p) => (
               <PaperCard
+                hideYear={params.mode === "new"}
                 key={p.key}
                 paper={p}
                 onRabbitHole={rabbitHole}

@@ -15,12 +15,14 @@ export function SwipeDeck({
   groupOf,
   startIndex = 0,
   onIndex,
+  hideYear,
 }: {
   papers: Paper[];
   /** The card to show first when a list arrives. */
   startIndex?: number;
   /** Reports the current card, so the feed can return to it. */
   onIndex?: (i: number) => void;
+  hideYear?: boolean;
   canAct: boolean;
   onRabbitHole: (p: Paper) => void;
   groupOf?: (p: Paper) => string | undefined;
@@ -193,6 +195,7 @@ export function SwipeDeck({
           }}
           onSkip={skip}
           position={`${index + 1}/${papers.length}`}
+          hideYear={hideYear}
         />
       </div>
       {err ? <div className="error small">{err}</div> : null}
