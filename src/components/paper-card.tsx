@@ -36,6 +36,7 @@ type CardProps = {
 export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group, onSkip, position }: CardProps) {
   const [state, setState] = useState<CardState>(null);
   const [open, setOpen] = useState(false);
+  const [perYear, setPerYear] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   // Swipe view: the abstract is cut to the space left on screen, and the full text opens in a sheet.
   const box = useRef<HTMLDivElement>(null);
@@ -91,7 +92,15 @@ export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group
             </>
           ) : null}
         </span>
-        {paper.citations !== undefined ? <span className="chip">{fmt(paper.citations)} citations</span> : null}
+        {paper.citations !== undefined ? (
+          paper.citationsPerYear !== undefined && paper.citations ? (
+            <button className="chip toggle" onClick={() => setPerYear(!perYear)} title="Show total or citations per year">
+              {perYear ? `${fmt(paper.citationsPerYear)} citations/yr` : `${fmt(paper.citations)} citations`}
+            </button>
+          ) : (
+            <span className="chip">{fmt(paper.citations)} citations</span>
+          )
+        ) : null}
         {paper.hf ? <span className="chip">Hugging Face ▲{paper.hf}</span> : null}
         {paper.bsky ? <span className="chip">Bluesky {fmt(paper.bsky)}</span> : null}
       </div>
