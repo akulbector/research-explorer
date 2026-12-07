@@ -154,6 +154,18 @@ export default function Feed() {
             </option>
           ))}
         </select>
+        {params.mode === "new" ? (
+          <select className="shrink" value={params.sort} onChange={(e) => set({ sort: e.target.value })} aria-label="Sort">
+            <option value="">Best fit</option>
+            <option value="buzz">Buzz</option>
+          </select>
+        ) : null}
+        {params.mode === "classics" ? (
+          <select className="shrink" value={params.sort} onChange={(e) => set({ sort: e.target.value })} aria-label="Sort">
+            <option value="">Total</option>
+            <option value="peryear">Per year</option>
+          </select>
+        ) : null}
         <div className="segmented" role="group" aria-label="View">
           <button className={view === "list" ? "active" : ""} aria-pressed={view === "list"} aria-label="List" title="List" onClick={() => changeView("list")}>
             ☰
@@ -198,20 +210,6 @@ export default function Feed() {
             selected={chosen}
             onChange={(ids) => set({ cat: ids.size ? [...ids].join(",") : "all" })}
           />
-        ) : null}
-
-        {params.mode === "new" ? (
-          <select value={params.sort} onChange={(e) => set({ sort: e.target.value })} aria-label="Sort">
-            <option value="">Best fit</option>
-            <option value="buzz">Most buzz</option>
-          </select>
-        ) : null}
-
-        {params.mode === "classics" ? (
-          <select value={params.sort} onChange={(e) => set({ sort: e.target.value })} aria-label="Sort">
-            <option value="">Total citations</option>
-            <option value="peryear">Citations per year</option>
-          </select>
         ) : null}
 
         {params.mode === "rabbithole" && data?.seeds?.length ? (

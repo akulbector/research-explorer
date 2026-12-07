@@ -150,6 +150,7 @@ select { max-width: 100%; }
 
 .controls.nowrap { flex-wrap: nowrap; }
 .controls .grow { flex: 1; min-width: 0; }
+.controls .shrink { flex: 0 1 auto; min-width: 0; }
 .year { font-family: var(--serif); font-weight: 600; font-size: 1.15rem; }
 .segmented button { min-width: 38px; }
 
