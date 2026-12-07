@@ -90,10 +90,6 @@ export function SwipeDeck({
     }
   }
 
-  function skip() {
-    remember("Skipped", false);
-    next();
-  }
 
   async function vote(v: 1 | -1) {
     if (!paper || leaving) return;
@@ -193,7 +189,7 @@ export function SwipeDeck({
             remember("Marked as read", true);
             next();
           }}
-          onSkip={skip}
+          onSkip={next}
           position={`${index + 1}/${papers.length}`}
           hideYear={hideYear}
         />
