@@ -21,7 +21,7 @@ const MENU_WIDTH = 260;
  * category has a ▾ that opens a checklist of that group's categories.
  */
 export function GroupBar({ groups, cats, group, cat, onChange }: Props) {
-  const [open, setOpen] = useState<{ id: string; left: number } | null>(null);
+  const [open, setOpen] = useState<{ id: string; left: number; top: number } | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -95,15 +95,17 @@ export function GroupBar({ groups, cats, group, cat, onChange }: Props) {
   function toggleMenu(id: string, button: HTMLElement) {
     if (open?.id === id) return setOpen(null);
     const box = wrap.current!.getBoundingClientRect();
-    const left = button.getBoundingClientRect().right - box.left - MENU_WIDTH;
-    setOpen({ id, left: Math.max(0, Math.min(left, box.width - MENU_WIDTH)) });
+    const b = button.getBoundingClientRect();
+    const left = b.right - box.left - MENU_WIDTH;
+    // The buttons wrap, so open the menu under the row of the button that was tapped.
+    setOpen({ id, left: Math.max(0, Math.min(left, box.width - MENU_WIDTH)), top: b.bottom - box.top + 4 });
   }
 
   const openGroup = open ? groups.find((g) => g.id === open.id) : null;
 
   return (
     <div className="group-bar" ref={wrap}>
-      <div className="tabs scroll" onScroll={() => setOpen(null)}>
+      <div className="tabs">
         {groups.map((g) => {
           const on = selected.has(g.id);
           const total = members(g.id).length;
@@ -131,7 +133,7 @@ export function GroupBar({ groups, cats, group, cat, onChange }: Props) {
         })}
       </div>
       {open && openGroup ? (
-        <div className="multi-menu" style={{ left: open.left, width: MENU_WIDTH }} role="group" aria-label={`${openGroup.name} categories`}>
+        <div className="multi-menu" style={{ left: open.left, top: open.top, width: MENU_WIDTH }} role="group" aria-label={`${openGroup.name} categories`}>
           <label className="multi-item">
             <input type="checkbox" checked={tickedIn(open.id, ticked) === members(open.id).length} onChange={() => tickAll(open.id)} />
             All

@@ -48,8 +48,6 @@ h3 { font-size: 1.05rem; margin: 0 0 0.25rem; }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
 .tab { border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 999px; padding: 6px 14px; cursor: pointer; font: inherit; }
 .tab.small { padding: 3px 11px; font-size: 0.85rem; }
-.tabs.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-.tabs.scroll .tab { white-space: nowrap; flex: none; }
 .tab.active { background: var(--text); color: var(--bg); border-color: var(--text); }
 
 .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
