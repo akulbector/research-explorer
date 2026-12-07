@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PaperCard } from "@/components/paper-card";
-import { MultiSelect } from "@/components/multi-select";
+import { GroupBar } from "@/components/group-bar";
 import { SwipeDeck } from "@/components/swipe-deck";
 import { useOwner } from "@/lib/owner";
 import type { Group } from "@/lib/groups";
@@ -118,27 +118,6 @@ export default function Feed() {
   const rabbitHole = (p: Paper) => set({ mode: "rabbithole", seedKey: p.key, cat: "all" });
   // Chip colour for a paper: the first group of its category.
   const groupOfName = new Map(cats.map((c) => [c.name, c.groups?.[0] ?? "other"]));
-  const selectedGroups = new Set(params.group.split(","));
-  // Categories of the selected groups, listed under their group. A category in two selected groups is listed under the first.
-  const listed = new Set<string>();
-  const categoryOptions = groups
-    .filter((g) => selectedGroups.has(g.id))
-    .flatMap((g) =>
-      cats
-        .filter((c) => c.groups?.includes(g.id) && !listed.has(c.id) && listed.add(c.id))
-        .map((c) => ({ id: c.id, label: c.name, section: selectedGroups.size > 1 ? g.name : undefined })),
-    );
-  const inGroup = cats.filter((c) => c.groups?.some((g) => selectedGroups.has(g)));
-  // Adds or removes a group. At least one group stays selected.
-  const toggleGroup = (id: string) => {
-    const next = new Set(selectedGroups);
-    if (next.has(id)) {
-      if (next.size > 1) next.delete(id);
-    } else next.add(id);
-    return groups.filter((g) => next.has(g.id)).map((g) => g.id).join(",") || id;
-  };
-  const chosen = new Set(params.cat === "all" ? [] : params.cat.split(","));
-
   return (
     <main>
       <div className="controls nowrap">
@@ -167,10 +146,22 @@ export default function Feed() {
           </select>
         ) : null}
         <div className="segmented" role="group" aria-label="View">
-          <button className={view === "list" ? "active" : ""} aria-pressed={view === "list"} aria-label="List" title="List" onClick={() => changeView("list")}>
+          <button
+            className={view === "list" ? "active" : ""}
+            aria-pressed={view === "list"}
+            aria-label="List"
+            title="List"
+            onClick={() => changeView("list")}
+          >
             ☰
           </button>
-          <button className={view === "swipe" ? "active" : ""} aria-pressed={view === "swipe"} aria-label="Swipe" title="Swipe" onClick={() => changeView("swipe")}>
+          <button
+            className={view === "swipe" ? "active" : ""}
+            aria-pressed={view === "swipe"}
+            aria-label="Swipe"
+            title="Swipe"
+            onClick={() => changeView("swipe")}
+          >
             ⇆
           </button>
         </div>
@@ -188,43 +179,25 @@ export default function Feed() {
       </div>
 
       {params.mode !== "rabbithole" && params.mode !== "foryou" ? (
-        <div className="tabs scroll">
-          {groups.map((g) => (
-            <button
-              key={g.id}
-              className={`tab small g-${g.id}${selectedGroups.has(g.id) ? " active" : ""}`}
-              aria-pressed={selectedGroups.has(g.id)}
-              onClick={() => set({ group: toggleGroup(g.id), cat: "all" })}
-            >
-              {g.name}
-            </button>
-          ))}
-        </div>
+        <GroupBar groups={groups} cats={cats} group={params.group} cat={params.cat} onChange={(group, cat) => set({ group, cat })} />
       ) : null}
 
-      <div className="controls">
-        {params.mode !== "rabbithole" && params.mode !== "foryou" && inGroup.length > 1 ? (
-          <MultiSelect
-            noun="categories"
-            options={categoryOptions}
-            selected={chosen}
-            onChange={(ids) => set({ cat: ids.size ? [...ids].join(",") : "all" })}
-          />
-        ) : null}
+      {(params.mode === "rabbithole" && data?.seeds?.length) || (data?.mode === "timemachine" && data.year) ? (
+        <div className="controls">
+          {params.mode === "rabbithole" && data?.seeds?.length ? (
+            <select className="grow" value={params.seedKey} onChange={(e) => set({ seedKey: e.target.value })} aria-label="Starting paper">
+              <option value="">Your 3 most recent likes</option>
+              {data.seeds.map((s) => (
+                <option key={s.key} value={s.key}>
+                  {s.title.length > 80 ? s.title.slice(0, 77) + "…" : s.title}
+                </option>
+              ))}
+            </select>
+          ) : null}
 
-        {params.mode === "rabbithole" && data?.seeds?.length ? (
-          <select className="grow" value={params.seedKey} onChange={(e) => set({ seedKey: e.target.value })} aria-label="Starting paper">
-            <option value="">Your 3 most recent likes</option>
-            {data.seeds.map((s) => (
-              <option key={s.key} value={s.key}>
-                {s.title.length > 80 ? s.title.slice(0, 77) + "…" : s.title}
-              </option>
-            ))}
-          </select>
-        ) : null}
-
-        {data?.mode === "timemachine" && data.year ? <span className="year">{data.year}</span> : null}
-      </div>
+          {data?.mode === "timemachine" && data.year ? <span className="year">{data.year}</span> : null}
+        </div>
+      ) : null}
 
       {data?.warnings.map((w) => (
         <div key={w} className="warn">
@@ -238,9 +211,22 @@ export default function Feed() {
         <>
           {data.papers.length === 0 ? <p className="muted">{data.info ?? "No papers."}</p> : null}
           {view === "swipe" && data.papers.length ? (
-            <SwipeDeck papers={data.papers} canAct={owner === true} onRabbitHole={rabbitHole} groupOf={(p) => groupOfName.get(p.category ?? "")} />
+            <SwipeDeck
+              papers={data.papers}
+              canAct={owner === true}
+              onRabbitHole={rabbitHole}
+              groupOf={(p) => groupOfName.get(p.category ?? "")}
+            />
           ) : (
-            data.papers.map((p) => <PaperCard key={p.key} paper={p} onRabbitHole={rabbitHole} canAct={owner === true} group={groupOfName.get(p.category ?? "")} />)
+            data.papers.map((p) => (
+              <PaperCard
+                key={p.key}
+                paper={p}
+                onRabbitHole={rabbitHole}
+                canAct={owner === true}
+                group={groupOfName.get(p.category ?? "")}
+              />
+            ))
           )}
         </>
       ) : null}

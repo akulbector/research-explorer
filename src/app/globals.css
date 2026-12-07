@@ -137,13 +137,14 @@ select { max-width: 100%; }
 .tabs.sub { margin-top: -4px; }
 .group-title { border-left: 4px solid var(--gc); padding-left: 8px; }
 
-.multi { position: relative; }
-.multi-button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; display: flex; gap: 10px; align-items: center; cursor: pointer; max-width: 100%; }
-.multi-button span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.multi-menu { position: absolute; z-index: 10; top: calc(100% + 4px); left: 0; min-width: 260px; max-width: min(92vw, 380px); max-height: 60vh; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
+.group-bar { position: relative; }
+.tab.split { display: inline-flex; align-items: stretch; padding: 0; overflow: hidden; }
+.tab.split button { font: inherit; color: inherit; background: none; border: 0; padding: 3px 11px; cursor: pointer; white-space: nowrap; }
+.tab.split .caret { padding: 3px 10px; min-width: 32px; border-left: 1px solid color-mix(in srgb, currentColor 30%, transparent); }
+.tab.split .count { opacity: 0.8; font-variant-numeric: tabular-nums; }
+.multi-menu { position: absolute; z-index: 10; top: calc(100% + 4px); left: 0; max-width: min(92vw, 380px); max-height: 60vh; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
 .multi-item { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 0.92rem; }
 .multi-item:hover { background: var(--chip); }
-.multi-section { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 8px 8px 2px; }
 .segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .segmented button { font: inherit; border: 0; background: var(--panel); color: var(--muted); padding: 6px 12px; cursor: pointer; }
 .segmented button.active { background: var(--text); color: var(--bg); }
@@ -163,8 +164,7 @@ select { max-width: 100%; }
   .nav { gap: 14px; }
   .controls { gap: 6px; margin-bottom: 6px; }
   .tabs { margin-bottom: 6px; }
-  select, .multi-button { padding: 5px 8px; }
-  .btn.icon { padding-top: 4px; padding-bottom: 4px; }
+  select,   .btn.icon { padding-top: 4px; padding-bottom: 4px; }
   .segmented button { padding: 4px 10px; }
   .card { padding: 12px 13px; }
   h3 { font-size: 1rem; }
