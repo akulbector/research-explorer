@@ -64,7 +64,7 @@ export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group
       <div className="meta">
         {paper.category ? <span className={`chip cat${group ? ` g-${group}` : ""}`}>{paper.category}</span> : null}
         <span title={authors.join(", ")}>
-          {[authorText, paper.year, paper.venue?.replace(/^arXiv /, "")].filter(Boolean).join(" · ")}
+          {[authorText, paper.year].filter(Boolean).join(" · ")}
           {paper.pdfUrl ? (
             <>
               {" · "}
