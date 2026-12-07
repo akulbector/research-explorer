@@ -190,6 +190,7 @@ export function SwipeDeck({
             next();
           }}
           onSkip={next}
+          onVote={vote}
           position={`${index + 1}/${papers.length}`}
           hideYear={hideYear}
         />
