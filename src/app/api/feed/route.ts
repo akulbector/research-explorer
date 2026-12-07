@@ -28,9 +28,10 @@ export async function GET(req: Request) {
   try {
     if (isDailyMode(mode)) {
       // Fetched once a day by the scheduled cloud task, for everyone.
-      // Several categories: combine their saved lists, taking turns so each gets an equal share.
+      // Several groups or categories: combine their saved lists, taking turns so each gets an equal share.
       if (opts.cat?.includes(",")) {
-        const lists = (await Promise.all(opts.cat.split(",").map((id) => getDaily(mode, id, opts.sort)))).filter(
+        const parts = opts.cat.startsWith("g:") ? opts.cat.slice(2).split(",").map((g) => `g:${g}`) : opts.cat.split(",");
+        const lists = (await Promise.all(parts.map((id) => getDaily(mode, id, opts.sort)))).filter(
           (l): l is FeedResponse => l !== null,
         );
         if (lists.length) {

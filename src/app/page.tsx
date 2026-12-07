@@ -19,15 +19,18 @@ const MODES: { id: Mode; label: string; hint: string }[] = [
 // Fetched once a day by the scheduled cloud task. The feed only shows the saved lists.
 const DAILY: Mode[] = ["classics", "rising", "timemachine"];
 
-// cat is "all" or category ids separated by commas; group is "all" or a group id. A category filter wins over a group filter.
+// group: one or more group ids separated by commas. cat: "all" (every category in those groups) or category ids separated by commas.
 type Params = { mode: Mode; group: string; cat: string; sort: string; seedKey: string };
+
+const GROUP_KEY = "re_groups";
+const DEFAULT_GROUPS = "stats,ml";
 type View = "list" | "swipe";
 
 function readParams(): Params {
   const u = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
   return {
     mode: (u.get("mode") as Mode) || "new",
-    group: u.get("group") || "all",
+    group: u.get("group") || (typeof window === "undefined" ? null : localStorage.getItem(GROUP_KEY)) || DEFAULT_GROUPS,
     cat: u.get("cat") || "all",
     sort: u.get("sort") || "",
     seedKey: u.get("seedKey") || "",
@@ -70,13 +73,14 @@ export default function Feed() {
     const q = new URLSearchParams();
     q.set("mode", p.mode);
     if (p.cat !== "all") q.set("cat", p.cat);
-    else if (p.group !== "all") q.set("cat", `g:${p.group}`);
+    else q.set("cat", `g:${p.group}`);
     if (p.sort) q.set("sort", p.sort);
     if (p.mode === "rabbithole" && p.seedKey) q.set("seedKey", p.seedKey);
     const url = new URLSearchParams(q);
     if (p.cat === "all") url.delete("cat");
     else url.set("cat", p.cat);
-    if (p.group !== "all") url.set("group", p.group);
+    url.set("group", p.group);
+    localStorage.setItem(GROUP_KEY, p.group);
     if (viewRef.current === "swipe") url.set("view", "swipe");
     window.history.replaceState(null, "", `/?${url.toString()}`);
     try {
@@ -110,10 +114,19 @@ export default function Feed() {
   if (!params) return <div className="spinner">Loading…</div>;
   const set = (patch: Partial<Params>) => setParams({ ...params, ...patch });
 
-  const rabbitHole = (p: Paper) => set({ mode: "rabbithole", seedKey: p.key, cat: "all", group: "all" });
+  const rabbitHole = (p: Paper) => set({ mode: "rabbithole", seedKey: p.key, cat: "all" });
   // Chip colour for a paper: the first group of its category.
   const groupOfName = new Map(cats.map((c) => [c.name, c.groups?.[0] ?? "other"]));
-  const inGroup = cats.filter((c) => c.groups?.includes(params.group));
+  const selectedGroups = new Set(params.group.split(","));
+  const inGroup = cats.filter((c) => c.groups?.some((g) => selectedGroups.has(g)));
+  // Adds or removes a group. At least one group stays selected.
+  const toggleGroup = (id: string) => {
+    const next = new Set(selectedGroups);
+    if (next.has(id)) {
+      if (next.size > 1) next.delete(id);
+    } else next.add(id);
+    return groups.filter((g) => next.has(g.id)).map((g) => g.id).join(",") || id;
+  };
   const chosen = new Set(params.cat === "all" ? [] : params.cat.split(","));
   // Adds or removes a category from the selection; removing the last one goes back to the whole group.
   const toggle = (id: string) => {
@@ -187,19 +200,19 @@ export default function Feed() {
       {params.mode !== "rabbithole" && params.mode !== "foryou" ? (
         <>
           <div className="tabs scroll">
-            {[{ id: "all", name: "All" }, ...groups].map((g) => (
+            {groups.map((g) => (
               <button
                 key={g.id}
-                className={`tab small g-${g.id}${params.group === g.id ? " active" : ""}`}
-                onClick={() => set({ group: g.id, cat: "all" })}
+                className={`tab small g-${g.id}${selectedGroups.has(g.id) ? " active" : ""}`}
+                onClick={() => set({ group: toggleGroup(g.id), cat: "all" })}
               >
                 {g.name}
               </button>
             ))}
           </div>
-          {params.group !== "all" && inGroup.length > 1 ? (
+          {inGroup.length > 1 ? (
             <div className="tabs scroll sub">
-              {[{ id: "all", name: "All in this group" }, ...inGroup].map((c) => (
+              {[{ id: "all", name: selectedGroups.size > 1 ? "All in these groups" : "All in this group" }, ...inGroup].map((c) => (
                 <button
                   key={c.id}
                   className={`tab small${(c.id === "all" ? params.cat === "all" : chosen.has(c.id)) ? " active" : ""}`}

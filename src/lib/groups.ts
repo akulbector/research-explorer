@@ -46,10 +46,13 @@ export function groupsWith(cats: Category[]): Group[] {
   return [...GROUPS, OTHER].filter((g) => used.has(g.id));
 }
 
-/** Category filter values: "all", "g:<group id>", or one or more category ids separated by commas. */
+/** Category filter values: "all", "g:" and one or more group ids, or one or more category ids. Lists are separated by commas. */
 export function selectCategories(cats: Category[], filter?: string) {
   if (!filter || filter === "all") return cats;
-  if (filter.startsWith("g:")) return cats.filter((c) => groupsOf(c).includes(filter.slice(2)));
+  if (filter.startsWith("g:")) {
+    const groups = new Set(filter.slice(2).split(","));
+    return cats.filter((c) => groupsOf(c).some((g) => groups.has(g)));
+  }
   const ids = new Set(filter.split(","));
   return cats.filter((c) => ids.has(c.id));
 }
@@ -58,10 +61,10 @@ export function selectCategories(cats: Category[], filter?: string) {
  * Share of a mixed list each category should get: every group gets an equal share, split equally
  * among its categories. A category in two groups gets part of each group's share.
  */
-export function categoryWeights(cats: Category[], onlyGroup?: string): Map<string, number> {
+export function categoryWeights(cats: Category[], onlyGroups?: Set<string>): Map<string, number> {
   const members = new Map<string, string[]>();
   for (const c of cats)
-    for (const g of groupsOf(c)) if (!onlyGroup || g === onlyGroup) members.set(g, [...(members.get(g) ?? []), c.id]);
+    for (const g of groupsOf(c)) if (!onlyGroups || onlyGroups.has(g)) members.set(g, [...(members.get(g) ?? []), c.id]);
   const w = new Map<string, number>();
   for (const ids of members.values()) for (const id of ids) w.set(id, (w.get(id) ?? 0) + 1 / (members.size * ids.length));
   return w;

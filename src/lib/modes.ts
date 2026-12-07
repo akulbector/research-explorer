@@ -134,9 +134,9 @@ function mergeByRank(ctx: Ctx, lists: Map<string, Paper[]>, rankKey: (p: Paper) 
 // Gives each category its share of the list (each group equal, split among its categories), best papers first.
 // Places a category cannot fill go to the best remaining papers.
 function fairShare(ctx: Ctx, sorted: Paper[], home: Map<string, string>, limit: number) {
-  // Inside one group, only that group's share counts.
+  // When filtering by groups, only the selected groups' shares count.
   const filter = ctx.opts.cat;
-  const weights = categoryWeights(ctx.cats, filter?.startsWith("g:") ? filter.slice(2) : undefined);
+  const weights = categoryWeights(ctx.cats, filter?.startsWith("g:") ? new Set(filter.slice(2).split(",")) : undefined);
   const taken = new Map<string, number>();
   const picked = new Set<Paper>();
   for (const p of sorted) {

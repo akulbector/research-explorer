@@ -19,7 +19,7 @@ Anyone can open the site and read the feeds, library and categories. The buttons
 
 ## Library and categories
 
-Categories belong to groups (Statistics, Machine learning, Decisions and operations, Life sciences, Health and training, Research on research). A category can be in more than one group. The feed filters by group, then by one or more categories in that group. Mixed lists give each group an equal share, split among its categories. The groups are defined in `src/lib/groups.ts`; set a category's groups on the Categories page.
+Categories belong to groups (Statistics, Machine learning, Decisions and operations, Life sciences, Health and training, Research on research). A category can be in more than one group. The feed shows one or more groups at a time (the selection is remembered on each device) and can be narrowed to some of their categories. Mixed lists give each group an equal share, split among its categories. The groups are defined in `src/lib/groups.ts`; set a category's groups on the Categories page.
 
 Add papers you liked as links (arXiv, DOI, Semantic Scholar, OpenAlex, PubMed, bioRxiv, any web page) or PDFs. PDFs are parsed in the browser; only the title, identifiers and the first pages of text are sent to the server.
 
