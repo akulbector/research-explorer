@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PaperCard } from "@/components/paper-card";
+import { SwipeDeck } from "@/components/swipe-deck";
 import { useOwner } from "@/lib/owner";
 import type { Category, FeedResponse, Mode, Paper } from "@/lib/types";
 
@@ -18,6 +19,7 @@ const MODES: { id: Mode; label: string; hint: string }[] = [
 const DAILY: Mode[] = ["classics", "rising", "timemachine"];
 
 type Params = { mode: Mode; cat: string; sort: string; seedKey: string };
+type View = "list" | "swipe";
 
 function readParams(): Params {
   const u = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
@@ -36,12 +38,18 @@ export default function Feed() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const reqId = useRef(0);
+  const [view, setView] = useState<View>("list");
+  const viewRef = useRef<View>("list");
   const owner = useOwner();
 
   useEffect(() => {
     // Read the URL after mount so server and client render the same markup.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setParams(readParams());
+    if (new URLSearchParams(window.location.search).get("view") === "swipe") {
+      viewRef.current = "swipe";
+      setView("swipe");
+    }
     fetch("/api/categories")
       .then((r) => r.json())
       .then((d) => setCats((d.categories ?? []).filter((c: Category) => c.enabled)));
@@ -56,7 +64,9 @@ export default function Feed() {
     if (p.cat !== "all") q.set("cat", p.cat);
     if (p.sort) q.set("sort", p.sort);
     if (p.mode === "rabbithole" && p.seedKey) q.set("seedKey", p.seedKey);
-    window.history.replaceState(null, "", `/?${q.toString()}`);
+    const url = new URLSearchParams(q);
+    if (viewRef.current === "swipe") url.set("view", "swipe");
+    window.history.replaceState(null, "", `/?${url.toString()}`);
     try {
       const res = await fetch(`/api/feed?${q.toString()}`);
       const body = await res.json();
@@ -75,6 +85,15 @@ export default function Feed() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (params) load(params);
   }, [params, load]);
+
+  function changeView(v: View) {
+    viewRef.current = v;
+    setView(v);
+    const url = new URLSearchParams(window.location.search);
+    if (v === "swipe") url.set("view", "swipe");
+    else url.delete("view");
+    window.history.replaceState(null, "", `/?${url.toString()}`);
+  }
 
   if (!params) return <div className="spinner">Loading…</div>;
   const set = (patch: Partial<Params>) => setParams({ ...params, ...patch });
@@ -95,6 +114,15 @@ export default function Feed() {
             </option>
           ))}
         </select>
+
+        <div className="row" role="group" aria-label="View">
+          <button className={`tab small${view === "list" ? " active" : ""}`} onClick={() => changeView("list")}>
+            List
+          </button>
+          <button className={`tab small${view === "swipe" ? " active" : ""}`} onClick={() => changeView("swipe")}>
+            Swipe
+          </button>
+        </div>
 
         {params.mode === "new" ? (
           <select value={params.sort} onChange={(e) => set({ sort: e.target.value })} aria-label="Sort">
@@ -134,7 +162,7 @@ export default function Feed() {
       </div>
 
       {params.mode !== "rabbithole" && params.mode !== "foryou" ? (
-        <div className="tabs">
+        <div className="tabs scroll">
           {[{ id: "all", name: "All categories" }, ...cats].map((c) => (
             <button key={c.id} className={`tab small${params.cat === c.id ? " active" : ""}`} onClick={() => set({ cat: c.id })}>
               {c.name}
@@ -154,14 +182,16 @@ export default function Feed() {
         <div className="spinner">Loading papers. The first load of a mode can take up to a minute while sources are fetched.</div>
       ) : data ? (
         <>
-          {data.info ? <p className="info">{data.info}</p> : null}
+          {data.info && view === "list" ? <p className="info">{data.info}</p> : null}
           {data.loadedAt && (DAILY.includes(data.mode) || owner === false) ? (
             <p className="info">Fetched {new Date(data.loadedAt).toLocaleString()}.</p>
           ) : null}
           {data.papers.length === 0 ? <p className="muted">No papers here yet.</p> : null}
-          {data.papers.map((p) => (
-            <PaperCard key={p.key} paper={p} onRabbitHole={rabbitHole} canAct={owner === true} />
-          ))}
+          {view === "swipe" && data.papers.length ? (
+            <SwipeDeck papers={data.papers} canAct={owner === true} onRabbitHole={rabbitHole} />
+          ) : (
+            data.papers.map((p) => <PaperCard key={p.key} paper={p} onRabbitHole={rabbitHole} canAct={owner === true} />)
+          )}
         </>
       ) : null}
     </main>

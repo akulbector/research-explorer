@@ -48,6 +48,8 @@ h3 { font-size: 1.05rem; margin: 0 0 0.25rem; }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
 .tab { border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 999px; padding: 6px 14px; cursor: pointer; font: inherit; }
 .tab.small { padding: 3px 11px; font-size: 0.85rem; }
+.tabs.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.tabs.scroll .tab { white-space: nowrap; flex: none; }
 .tab.active { background: var(--text); color: var(--bg); border-color: var(--text); }
 
 .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
@@ -100,3 +102,11 @@ textarea:disabled, select:disabled { opacity: 0.6; }
 details summary { cursor: pointer; color: var(--muted); }
 code { background: var(--chip); padding: 1px 5px; border-radius: 4px; font-size: 0.85em; }
 select { max-width: 100%; }
+
+.deck { max-width: 640px; margin: 0 auto; }
+.swipe { position: relative; touch-action: pan-y; user-select: none; cursor: grab; }
+.swipe .card { max-height: 68vh; overflow-y: auto; }
+.swipe-label { position: absolute; top: 12px; z-index: 1; padding: 4px 12px; border-radius: 8px; font-weight: 700; border: 2px solid; background: var(--panel); }
+.swipe-label.up { left: 12px; color: var(--good); border-color: var(--good); }
+.swipe-label.down { right: 12px; color: var(--bad); border-color: var(--bad); }
+.deck-buttons { justify-content: center; margin-top: 6px; }

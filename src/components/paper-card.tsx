@@ -18,7 +18,17 @@ function fmt(n: number) {
   return n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(Math.round(n));
 }
 
-export function PaperCard({ paper, onRabbitHole, canAct }: { paper: Paper; onRabbitHole?: (p: Paper) => void; canAct: boolean }) {
+type CardProps = {
+  paper: Paper;
+  canAct: boolean;
+  onRabbitHole?: (p: Paper) => void;
+  /** Swipe view: votes come from swiping, so the vote buttons are left out and the abstract is shown in full. */
+  swipe?: boolean;
+  /** Called after a reaction is saved. */
+  onReacted?: (v: CardState) => void;
+};
+
+export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted }: CardProps) {
   const [state, setState] = useState<CardState>(null);
   const [open, setOpen] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -29,6 +39,7 @@ export function PaperCard({ paper, onRabbitHole, canAct }: { paper: Paper; onRab
     try {
       await react(paper, next);
       setState(next);
+      onReacted?.(next);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     }
@@ -36,7 +47,8 @@ export function PaperCard({ paper, onRabbitHole, canAct }: { paper: Paper; onRab
 
   const authors = paper.authors ?? [];
   const authorText = authors.length > 4 ? `${authors.slice(0, 3).join(", ")} et al.` : authors.join(", ");
-  const done = state === -1 || state === 0;
+  const done = !swipe && (state === -1 || state === 0);
+  const lock = canAct ? undefined : "Sign in to use this";
 
   return (
     <article className={`card${done ? " done" : ""}`}>
@@ -66,31 +78,35 @@ export function PaperCard({ paper, onRabbitHole, canAct }: { paper: Paper; onRab
       {paper.similarTo ? <div className="note">Similar to “{paper.similarTo}”</div> : null}
       {paper.note ? <div className="note">{paper.note}</div> : null}
       {paper.abstract ? (
-        <p className={`abstract${open ? "" : " clamp"}`} onClick={() => setOpen(!open)}>
+        <p className={`abstract${open || swipe ? "" : " clamp"}`} onClick={() => setOpen(!open)}>
           {paper.abstract}
         </p>
       ) : null}
       <div className="actions">
-        <button className={`btn small${state === 1 ? " on-good" : ""}`} onClick={() => act(1)} disabled={!canAct} title={canAct ? undefined : "Sign in to use this"}>
-          {state === 1 ? "Liked" : "Like"}
-        </button>
-        <button className={`btn small${state === -1 ? " on-bad" : ""}`} onClick={() => act(-1)} disabled={!canAct} title={canAct ? undefined : "Sign in to use this"}>
-          {state === -1 ? "Marked not interested" : "Not interested"}
-        </button>
-        <button className={`btn small${state === 0 ? " on-good" : ""}`} onClick={() => act(0)} disabled={!canAct} title={canAct ? undefined : "Sign in to use this"}>
+        {swipe ? null : (
+          <>
+            <button className={`btn small${state === 1 ? " on-good" : ""}`} onClick={() => act(1)} disabled={!canAct} title={lock}>
+              {state === 1 ? "▲ Upvoted" : "▲ Upvote"}
+            </button>
+            <button className={`btn small${state === -1 ? " on-bad" : ""}`} onClick={() => act(-1)} disabled={!canAct} title={lock}>
+              {state === -1 ? "▼ Downvoted" : "▼ Downvote"}
+            </button>
+          </>
+        )}
+        <button className={`btn small${state === 0 ? " on-good" : ""}`} onClick={() => act(0)} disabled={!canAct} title={lock}>
           {state === 0 ? "Hidden" : "Already read"}
         </button>
         {onRabbitHole ? (
           <button
             className="btn small"
             disabled={!canAct}
-            title={canAct ? undefined : "Sign in to use this"}
+            title={lock}
             onClick={async () => {
               if (state !== 1) await act(1);
               onRabbitHole(paper);
             }}
           >
-            Like and follow citations
+            Upvote and follow citations
           </button>
         ) : null}
       </div>
