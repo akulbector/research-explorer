@@ -304,7 +304,7 @@ async function modeRising(ctx: Ctx): Promise<Partial<FeedResponse>> {
 }
 
 async function modeRabbitHole(ctx: Ctx): Promise<Partial<FeedResponse>> {
-  const liked = ctx.rated.filter((r) => r.value > 0 && s2Id(r));
+  const liked = ctx.rated.filter((r) => r.value >= 0 && s2Id(r));
   const seedsAll = liked.map((r) => ({ key: r.key, title: r.title }));
   if (!liked.length) return { papers: [], seeds: [], info: "Like a paper, or add one in the Library, to start a rabbit hole." };
   const chosen = ctx.opts.seedKey ? liked.filter((r) => r.key === ctx.opts.seedKey) : liked.slice(0, 3);
@@ -351,7 +351,7 @@ async function modeRabbitHole(ctx: Ctx): Promise<Partial<FeedResponse>> {
 }
 
 async function modeForYou(ctx: Ctx): Promise<Partial<FeedResponse>> {
-  const pos = ctx.rated.filter((r) => r.value > 0).map(s2Id).filter(Boolean) as string[];
+  const pos = ctx.rated.filter((r) => r.value >= 0).map(s2Id).filter(Boolean) as string[];
   const neg = ctx.rated.filter((r) => r.value < 0).map(s2Id).filter(Boolean) as string[];
   if (!pos.length) return { papers: [], info: "Like a paper, or add one in the Library, to get recommendations." };
   const recs = await cached(`s2:rec:${hash(pos.join(",") + "|" + neg.join(","))}`, 86400, async () =>

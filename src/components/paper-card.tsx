@@ -152,8 +152,14 @@ export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group
             </button>
           </>
         )}
-        <button className={`btn small${state === 0 ? " on-good" : ""}`} onClick={() => act(0)} disabled={!canAct} title={lock}>
-          {state === 0 ? "Hidden" : "Already read"}
+        <button
+          className={`btn small${state === 0 ? " on-good" : ""}`}
+          onClick={() => act(0)}
+          disabled={!canAct}
+          aria-pressed={state === 0}
+          title={lock ?? "Counts as an upvote and hides the paper from feeds"}
+        >
+          Already read
         </button>
         {onRabbitHole ? (
           <button

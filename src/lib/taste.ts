@@ -89,7 +89,8 @@ export function buildProfile(categories: Category[], rated: Rated[], pool: Paper
     return normalize(v);
   };
 
-  const liked = rated.filter((r) => r.value > 0).map((r) => ({ key: r.key, title: r.title, v: vec(paperText(r)) }));
+  // Already read (value 0) counts as an upvote.
+  const liked = rated.filter((r) => r.value >= 0).map((r) => ({ key: r.key, title: r.title, v: vec(paperText(r)) }));
   const disliked = rated.filter((r) => r.value < 0).map((r) => vec(paperText(r)));
 
   const base = categories.map((c) => vec(categoryText(c)));

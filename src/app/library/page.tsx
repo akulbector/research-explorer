@@ -288,7 +288,7 @@ export default function Library() {
         <RatedList items={disliked} onRemove={remove} label="Undo" canAct={owner} />
       </details>
       <details>
-        <summary>Already read or hidden ({hidden.length})</summary>
+        <summary>Already read ({hidden.length})</summary>
         <RatedList items={hidden} onRemove={remove} label="Undo" canAct={owner} />
       </details>
     </main>

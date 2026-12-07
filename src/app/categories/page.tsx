@@ -32,7 +32,7 @@ export default function Categories() {
     const byCat: Record<string, Rated[]> = {};
     for (const r of (lib.rated ?? []) as Rated[]) {
       const cat = pl[r.key]?.category;
-      if (cat && r.value > 0) (byCat[cat] ??= []).push(r);
+      if (cat && r.value >= 0) (byCat[cat] ??= []).push(r);
     }
     setExamples(byCat);
   }, []);

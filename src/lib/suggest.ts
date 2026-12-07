@@ -32,7 +32,7 @@ export async function fillTopics(papers: Paper[]) {
 
 export async function topicSuggestions(): Promise<TopicSuggestion[]> {
   const [cats, rated] = await Promise.all([getCategories(true), getRated()]);
-  const liked = rated.filter((r) => r.value > 0);
+  const liked = rated.filter((r) => r.value >= 0);
   await fillTopics(liked);
   const covered = new Set(cats.flatMap((c) => c.openalexTopics));
   const byTopic = new Map<string, TopicSuggestion>();
@@ -116,7 +116,7 @@ Placements take effect right away. New categories and adjustments wait for the p
 
 export async function agentContext() {
   const [cats, rated, placements] = await Promise.all([getCategories(), getRated(), getPlacements()]);
-  await fillTopics(rated.filter((r) => r.value > 0));
+  await fillTopics(rated.filter((r) => r.value >= 0));
   const paper = (p: Paper & { value: number; via: string; reactedAt: string }) => ({
     title: p.title,
     year: p.year,
@@ -144,13 +144,13 @@ export async function agentContext() {
       groups: c.groups,
     })),
     self_added: rated
-      .filter((r) => r.value > 0 && r.via !== "feed")
+      .filter((r) => r.value >= 0 && r.via !== "feed")
       .slice(0, 150)
       .map((r) => {
         const pl = placements.get(r.key);
         return { key: r.key, ...paper(r), placement: pl ? { category_id: pl.category, by: pl.by, why: pl.why } : null };
       }),
-    liked_from_feed: rated.filter((r) => r.value > 0 && r.via === "feed").slice(0, 150).map(paper),
+    liked_from_feed: rated.filter((r) => r.value >= 0 && r.via === "feed").slice(0, 150).map(paper),
     disliked: rated.filter((r) => r.value < 0).slice(0, 80).map((p) => ({ title: p.title, topics: (p.topics ?? []).map((t) => t.name) })),
     previous_suggestions: previous,
   };
