@@ -190,12 +190,13 @@ export default function Feed() {
         </div>
         {DAILY.includes(params.mode) ? null : (
           <button
-            className="btn"
+            className="btn icon"
             onClick={() => load(params)}
             disabled={loading || owner !== true}
-            title={owner === false ? "Sign in to use this" : undefined}
+            aria-label="Refresh"
+            title={owner === false ? "Sign in to use this" : "Refresh"}
           >
-            Refresh
+            ↻
           </button>
         )}
       </div>

@@ -107,18 +107,18 @@ export function SwipeDeck({
           setDx(0);
         }}
       >
-        {hint ? <div className={`swipe-label ${hint}`}>{hint === "up" ? "▲ Upvote" : "▼ Downvote"}</div> : null}
+        {hint ? <div className={`swipe-label ${hint}`}>{hint === "up" ? "▲" : "▼"}</div> : null}
         <PaperCard key={paper.key} paper={paper} canAct={canAct} group={groupOf?.(paper)} swipe onRabbitHole={onRabbitHole} onReacted={(v: CardState) => v === 0 && next()} />
       </div>
       <div className="row deck-buttons">
-        <button className="btn" onClick={() => vote(-1)} disabled={!canAct} title={canAct ? undefined : "Sign in to use this"}>
-          ▼ Downvote
+        <button className="btn icon" onClick={() => vote(-1)} disabled={!canAct} aria-label="Downvote" title={canAct ? "Downvote" : "Sign in to use this"}>
+          ▼
         </button>
         <button className="btn" onClick={() => next()}>
           Skip
         </button>
-        <button className="btn" onClick={() => vote(1)} disabled={!canAct} title={canAct ? undefined : "Sign in to use this"}>
-          ▲ Upvote
+        <button className="btn icon" onClick={() => vote(1)} disabled={!canAct} aria-label="Upvote" title={canAct ? "Upvote" : "Sign in to use this"}>
+          ▲
         </button>
       </div>
       {err ? <div className="error small">{err}</div> : null}

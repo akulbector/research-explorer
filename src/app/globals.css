@@ -63,6 +63,8 @@ input[type="number"] { width: 90px; }
 .btn:hover { border-color: var(--muted); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn.small { padding: 3px 9px; font-size: 0.85rem; }
+.btn.icon { min-width: 36px; padding-left: 8px; padding-right: 8px; text-align: center; }
+.btn.small.icon { min-width: 32px; }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .btn.on-good { color: var(--good); border-color: var(--good); }
 .btn.on-bad { color: var(--bad); border-color: var(--bad); }

@@ -87,11 +87,25 @@ export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group
       <div className="actions">
         {swipe ? null : (
           <>
-            <button className={`btn small${state === 1 ? " on-good" : ""}`} onClick={() => act(1)} disabled={!canAct} title={lock}>
-              {state === 1 ? "▲ Upvoted" : "▲ Upvote"}
+            <button
+              className={`btn small icon${state === 1 ? " on-good" : ""}`}
+              onClick={() => act(1)}
+              disabled={!canAct}
+              aria-label="Upvote"
+              aria-pressed={state === 1}
+              title={lock ?? "Upvote"}
+            >
+              ▲
             </button>
-            <button className={`btn small${state === -1 ? " on-bad" : ""}`} onClick={() => act(-1)} disabled={!canAct} title={lock}>
-              {state === -1 ? "▼ Downvoted" : "▼ Downvote"}
+            <button
+              className={`btn small icon${state === -1 ? " on-bad" : ""}`}
+              onClick={() => act(-1)}
+              disabled={!canAct}
+              aria-label="Downvote"
+              aria-pressed={state === -1}
+              title={lock ?? "Downvote"}
+            >
+              ▼
             </button>
           </>
         )}
