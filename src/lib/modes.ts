@@ -1,9 +1,9 @@
 import { categoryWeights, selectCategories } from "./groups";
-import { cached, getCache, getCategories, putCache, getPlacements, getRated, type Placement, type Rated } from "./db";
+import { cached, getCategories, getPlacements, getRated, type Placement, type Rated } from "./db";
 import { arxivRecent, matchesArxivQuery, parseArxivQuery } from "./sources/arxiv";
 import { recentBuzz } from "./sources/buzz";
 import { BudgetError, works } from "./sources/openalex";
-import { s2Citations, s2Id, s2IdFromKey, s2Paper, s2Recommend, s2References } from "./sources/s2";
+import { s2Citations, s2Id, s2Recommend, s2References } from "./sources/s2";
 import { buildProfile, scorePaper, seededRandom } from "./taste";
 import type { Category, FeedResponse, Mode, Paper } from "./types";
 
@@ -297,27 +297,13 @@ async function modeRising(ctx: Ctx): Promise<Partial<FeedResponse>> {
 }
 
 async function modeRabbitHole(ctx: Ctx): Promise<Partial<FeedResponse>> {
-  const liked = ctx.rated.filter((r) => r.value > 0 && s2Id(r)).map((r) => ({ key: r.key, title: r.title, id: s2Id(r)! }));
+  const liked = ctx.rated.filter((r) => r.value > 0 && s2Id(r));
   const seedsAll = liked.map((r) => ({ key: r.key, title: r.title }));
-  const seedKey = ctx.opts.seedKey;
-  let chosen = seedKey ? liked.filter((r) => r.key === seedKey) : liked.slice(0, 3);
-  // A paper picked with "Follow citations" does not need to be upvoted.
-  if (seedKey && !chosen.length) {
-    const id = s2IdFromKey(seedKey);
-    if (!id) return { papers: [], seeds: seedsAll, info: "Citations are not available for this paper." };
-    // Only a found paper is cached, so a failed lookup is retried next time.
-    let found = await getCache<Paper>(`s2:paper:${id}`);
-    if (!found) {
-      found = await s2Paper(id).catch(() => null);
-      if (found) await putCache(`s2:paper:${id}`, found, 7 * 86400);
-    }
-    chosen = [{ key: seedKey, title: found?.title ?? "this paper", id }];
-    seedsAll.unshift({ key: seedKey, title: chosen[0].title });
-  }
-  if (!chosen.length) return { papers: [], seeds: [], info: "Upvote a paper, or add one in the Library, to start a rabbit hole." };
+  if (!liked.length) return { papers: [], seeds: [], info: "Like a paper, or add one in the Library, to start a rabbit hole." };
+  const chosen = ctx.opts.seedKey ? liked.filter((r) => r.key === ctx.opts.seedKey) : liked.slice(0, 3);
   const pool = new Map<string, Paper & { rel: string[]; infl: boolean }>();
   for (const seed of chosen) {
-    const id = seed.id;
+    const id = s2Id(seed)!;
     const edges = await cached(`s2:edges:${id}`, 7 * 86400, async () => {
       const [refs, cites] = await Promise.all([s2References(id), s2Citations(id)]);
       return { refs: refs.map(trim), cites: cites.map(trim) };
@@ -353,7 +339,7 @@ async function modeRabbitHole(ctx: Ctx): Promise<Partial<FeedResponse>> {
   return {
     seeds: seedsAll,
     papers: dedupeTitles(ranked).slice(0, 80).map(trim),
-    info: `References and citations of ${chosen.length === 1 ? "one paper" : `your ${chosen.length} most recent upvotes`}, from Semantic Scholar.`,
+    info: `References and citations of ${chosen.length === 1 ? "one liked paper" : `your ${chosen.length} most recent likes`}, from Semantic Scholar.`,
   };
 }
 

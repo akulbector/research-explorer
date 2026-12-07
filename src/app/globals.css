@@ -119,7 +119,6 @@ select { max-width: 100%; }
 .abstract-box.clipped::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3.5em; background: linear-gradient(transparent, var(--panel)); pointer-events: none; }
 .abstract-box .more { position: absolute; right: 0; bottom: 2px; z-index: 1; }
 .actions .end { margin-left: auto; }
-.skip { float: right; font-family: var(--sans); font-weight: 400; font-size: 0.85rem; line-height: 1.5; color: var(--muted); background: none; border: 0; padding: 2px 0 6px 10px; cursor: pointer; white-space: nowrap; }
 dialog.sheet { margin: auto auto 0; width: 100%; max-width: 640px; max-height: 85dvh; box-sizing: border-box; border: 1px solid var(--line); border-bottom: 0; border-radius: 14px 14px 0 0; background: var(--panel); color: var(--text); padding: 14px 16px 28px; overflow-y: auto; }
 dialog.sheet::backdrop { background: rgb(0 0 0 / 0.5); }
 .sheet-head { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }

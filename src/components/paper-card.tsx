@@ -3,9 +3,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Paper } from "@/lib/types";
 
-// Papers with these keys can be looked up on Semantic Scholar for their citations.
-const CITABLE = /^(arxiv|doi|s2):/;
-
 export type CardState = 1 | -1 | 0 | null;
 
 export async function react(paper: Paper, value: CardState) {
@@ -31,13 +28,12 @@ type CardProps = {
   group?: string;
   /** Called after a reaction is saved. */
   onReacted?: (v: CardState) => void;
-  /** Swipe view: vote and skip handlers, and the card's place in the list, such as "3/80". */
-  onVote?: (v: 1 | -1) => void;
+  /** Swipe view: skip handler, and the card's place in the list, such as "3/80". */
   onSkip?: () => void;
   position?: string;
 };
 
-export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group, onVote, onSkip, position }: CardProps) {
+export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group, onSkip, position }: CardProps) {
   const [state, setState] = useState<CardState>(null);
   const [open, setOpen] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -78,11 +74,6 @@ export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group
   return (
     <article className={`card${done ? " done" : ""}${swipe ? " fit" : ""}`}>
       <h3>
-        {onSkip ? (
-          <button className="skip" onClick={onSkip} aria-label="Skip" title="Skip">
-            {position} ›
-          </button>
-        ) : null}
         <a href={paper.url} target="_blank" rel="noreferrer">
           {paper.title}
         </a>
@@ -137,11 +128,7 @@ export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group
         </dialog>
       ) : null}
       <div className="actions">
-        {swipe ? (
-          <button className="btn small icon" onClick={() => onVote?.(-1)} disabled={!canAct} aria-label="Downvote" title={lock ?? "Downvote"}>
-            ▼
-          </button>
-        ) : (
+        {swipe ? null : (
           <>
             <button
               className={`btn small icon${state === 1 ? " on-good" : ""}`}
@@ -168,14 +155,22 @@ export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group
         <button className={`btn small${state === 0 ? " on-good" : ""}`} onClick={() => act(0)} disabled={!canAct} title={lock}>
           {state === 0 ? "Hidden" : "Already read"}
         </button>
-        {onRabbitHole && CITABLE.test(paper.key) ? (
-          <button className="btn small" disabled={!canAct} title={lock} onClick={() => onRabbitHole(paper)}>
+        {onRabbitHole ? (
+          <button
+            className="btn small"
+            disabled={!canAct}
+            title={lock ?? "Upvote and open its references and citations"}
+            onClick={async () => {
+              if (state !== 1) await act(1);
+              onRabbitHole(paper);
+            }}
+          >
             Follow citations
           </button>
         ) : null}
-        {swipe ? (
-          <button className="btn small icon end" onClick={() => onVote?.(1)} disabled={!canAct} aria-label="Upvote" title={lock ?? "Upvote"}>
-            ▲
+        {onSkip ? (
+          <button className="btn small end" onClick={onSkip} title="Swipe or press → to upvote, ← to downvote">
+            Skip · {position}
           </button>
         ) : null}
       </div>

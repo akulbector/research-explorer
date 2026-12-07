@@ -13,8 +13,14 @@ export function SwipeDeck({
   canAct,
   onRabbitHole,
   groupOf,
+  startIndex = 0,
+  onIndex,
 }: {
   papers: Paper[];
+  /** The card to show first when a list arrives. */
+  startIndex?: number;
+  /** Reports the current card, so the feed can return to it. */
+  onIndex?: (i: number) => void;
   canAct: boolean;
   onRabbitHole: (p: Paper) => void;
   groupOf?: (p: Paper) => string | undefined;
@@ -40,11 +46,15 @@ export function SwipeDeck({
     return () => window.removeEventListener("resize", fit);
   });
 
+  const startRef = useRef(startIndex);
+  startRef.current = startIndex;
   useEffect(() => {
-    // A new list starts from its first paper.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setIndex(0);
+    // A new list starts from its first paper, or from the card the feed returns to.
+    setIndex(startRef.current);
   }, [papers]);
+  useEffect(() => {
+    onIndex?.(index);
+  }, [index, onIndex]);
 
   async function vote(v: 1 | -1) {
     if (!paper || leaving) return;
@@ -137,7 +147,6 @@ export function SwipeDeck({
           swipe
           onRabbitHole={onRabbitHole}
           onReacted={(v: CardState) => v === 0 && next()}
-          onVote={vote}
           onSkip={next}
           position={`${index + 1}/${papers.length}`}
         />

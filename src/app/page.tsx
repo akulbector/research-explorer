@@ -38,6 +38,18 @@ function readParams(): Params {
   };
 }
 
+function syncUrl(p: Params) {
+  const url = new URLSearchParams();
+  url.set("mode", p.mode);
+  if (p.cat !== "all") url.set("cat", p.cat);
+  if (p.sort) url.set("sort", p.sort);
+  if (p.mode === "rabbithole" && p.seedKey) url.set("seedKey", p.seedKey);
+  url.set("group", p.group);
+  localStorage.setItem(GROUP_KEY, p.group);
+  if (new URLSearchParams(window.location.search).get("view") === "swipe") url.set("view", "swipe");
+  window.history.replaceState(null, "", `/?${url.toString()}`);
+}
+
 export default function Feed() {
   const [params, setParams] = useState<Params | null>(null);
   const [cats, setCats] = useState<Category[]>([]);
@@ -48,6 +60,11 @@ export default function Feed() {
   const reqId = useRef(0);
   const [view, setView] = useState<View>("list");
   const viewRef = useRef<View>("list");
+  // "Follow citations" remembers the list and card it left, so Back returns to them without refetching.
+  const [backTo, setBackTo] = useState<{ params: Params; data: FeedResponse | null; index: number; scrollY: number } | null>(null);
+  const [resume, setResume] = useState(0);
+  const deckIndex = useRef(0);
+  const skipLoad = useRef(false);
   const owner = useOwner();
 
   useEffect(() => {
@@ -77,13 +94,7 @@ export default function Feed() {
     else q.set("cat", `g:${p.group}`);
     if (p.sort) q.set("sort", p.sort);
     if (p.mode === "rabbithole" && p.seedKey) q.set("seedKey", p.seedKey);
-    const url = new URLSearchParams(q);
-    if (p.cat === "all") url.delete("cat");
-    else url.set("cat", p.cat);
-    url.set("group", p.group);
-    localStorage.setItem(GROUP_KEY, p.group);
-    if (viewRef.current === "swipe") url.set("view", "swipe");
-    window.history.replaceState(null, "", `/?${url.toString()}`);
+    syncUrl(p);
     try {
       const res = await fetch(`/api/feed?${q.toString()}`);
       const body = await res.json();
@@ -99,8 +110,13 @@ export default function Feed() {
 
   useEffect(() => {
     // Fetching on parameter change is the point of this effect.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (params) load(params);
+    if (!params) return;
+    if (skipLoad.current) {
+      skipLoad.current = false;
+      syncUrl(params);
+      return;
+    }
+    load(params);
   }, [params, load]);
 
   function changeView(v: View) {
@@ -113,9 +129,29 @@ export default function Feed() {
   }
 
   if (!params) return <div className="spinner">Loading…</div>;
-  const set = (patch: Partial<Params>) => setParams({ ...params, ...patch });
+  const set = (patch: Partial<Params>) => {
+    if (patch.mode && patch.mode !== "rabbithole") setBackTo(null);
+    setResume(0);
+    setParams({ ...params, ...patch });
+  };
 
-  const rabbitHole = (p: Paper) => set({ mode: "rabbithole", seedKey: p.key, cat: "all" });
+  const rabbitHole = (p: Paper) => {
+    setBackTo({ params, data, index: deckIndex.current, scrollY: window.scrollY });
+    set({ mode: "rabbithole", seedKey: p.key, cat: "all" });
+  };
+  const goBack = () => {
+    if (!backTo) return;
+    reqId.current++; // Ignore the Rabbit hole request if it is still loading.
+    skipLoad.current = true;
+    setLoading(false);
+    setError(null);
+    setResume(backTo.index);
+    setData(backTo.data);
+    setParams(backTo.params);
+    setBackTo(null);
+    const y = backTo.scrollY;
+    requestAnimationFrame(() => window.scrollTo(0, y));
+  };
   // Chip colour for a paper: the first group of its category.
   const groupOfName = new Map(cats.map((c) => [c.name, c.groups?.[0] ?? "other"]));
   return (
@@ -182,8 +218,13 @@ export default function Feed() {
         <GroupBar groups={groups} cats={cats} group={params.group} cat={params.cat} onChange={(group, cat) => set({ group, cat })} />
       ) : null}
 
-      {(params.mode === "rabbithole" && data?.seeds?.length) || (data?.mode === "timemachine" && data.year) ? (
-        <div className="controls">
+      {backTo || (params.mode === "rabbithole" && data?.seeds?.length) || (data?.mode === "timemachine" && data.year) ? (
+        <div className="controls nowrap">
+          {backTo ? (
+            <button className="btn" onClick={goBack}>
+              ← {MODES.find((m) => m.id === backTo.params.mode)?.label}
+            </button>
+          ) : null}
           {params.mode === "rabbithole" && data?.seeds?.length ? (
             <select className="grow" value={params.seedKey} onChange={(e) => set({ seedKey: e.target.value })} aria-label="Starting paper">
               <option value="">Your 3 most recent likes</option>
@@ -213,6 +254,10 @@ export default function Feed() {
           {view === "swipe" && data.papers.length ? (
             <SwipeDeck
               papers={data.papers}
+              startIndex={resume}
+              onIndex={(i) => {
+                deckIndex.current = i;
+              }}
               canAct={owner === true}
               onRabbitHole={rabbitHole}
               groupOf={(p) => groupOfName.get(p.category ?? "")}
