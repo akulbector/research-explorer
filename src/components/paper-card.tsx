@@ -48,7 +48,9 @@ export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group
   }
 
   const authors = paper.authors ?? [];
-  const authorText = authors.length > 4 ? `${authors.slice(0, 3).join(", ")} et al.` : authors.join(", ");
+  const surname = (name: string) => name.trim().split(/\s+/).pop() ?? name;
+  const authorText =
+    authors.length > 2 ? `${surname(authors[0])} et al.` : authors.length === 2 ? `${surname(authors[0])} and ${surname(authors[1])}` : (authors[0] ?? "");
   const done = !swipe && (state === -1 || state === 0);
   const lock = canAct ? undefined : "Sign in to use this";
 
@@ -60,24 +62,28 @@ export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group
         </a>
       </h3>
       <div className="meta">
-        {[authorText, paper.year, paper.venue].filter(Boolean).join(" · ")}
-        {paper.pdfUrl ? (
-          <>
-            {" · "}
-            <a href={paper.pdfUrl} target="_blank" rel="noreferrer">
-              PDF
-            </a>
-          </>
-        ) : null}
-      </div>
-      <div className="chips">
         {paper.category ? <span className={`chip cat${group ? ` g-${group}` : ""}`}>{paper.category}</span> : null}
+        <span title={authors.join(", ")}>
+          {[authorText, paper.year, paper.venue?.replace(/^arXiv /, "")].filter(Boolean).join(" · ")}
+          {paper.pdfUrl ? (
+            <>
+              {" · "}
+              <a href={paper.pdfUrl} target="_blank" rel="noreferrer">
+                PDF
+              </a>
+            </>
+          ) : null}
+        </span>
         {paper.citations !== undefined ? <span className="chip">{fmt(paper.citations)} citations</span> : null}
         {paper.citationsPerYear !== undefined && paper.citations ? <span className="chip">{fmt(paper.citationsPerYear)} per year</span> : null}
         {paper.hf ? <span className="chip">Hugging Face ▲{paper.hf}</span> : null}
         {paper.bsky ? <span className="chip">Bluesky {fmt(paper.bsky)}</span> : null}
       </div>
-      {paper.similarTo ? <div className="note">Similar to “{paper.similarTo}”</div> : null}
+      {paper.similarTo ? (
+        <div className="note one-line" title={paper.similarTo}>
+          Similar to “{paper.similarTo}”
+        </div>
+      ) : null}
       {paper.note ? <div className="note">{paper.note}</div> : null}
       {paper.abstract ? (
         <p className={`abstract${open || swipe ? "" : " clamp"}`} onClick={() => setOpen(!open)}>
