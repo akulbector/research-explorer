@@ -141,8 +141,9 @@ export default function Feed() {
 
   return (
     <main>
-      <div className="controls">
+      <div className="controls nowrap">
         <select
+          className="grow"
           value={params.mode}
           onChange={(e) => set({ mode: e.target.value as Mode, sort: "", seedKey: "" })}
           aria-label="Mode"
@@ -153,39 +154,12 @@ export default function Feed() {
             </option>
           ))}
         </select>
-
-
-        {params.mode === "new" ? (
-          <select value={params.sort} onChange={(e) => set({ sort: e.target.value })} aria-label="Sort">
-            <option value="">Sort by fit to my taste</option>
-            <option value="buzz">Sort by buzz</option>
-          </select>
-        ) : null}
-
-        {params.mode === "classics" ? (
-          <select value={params.sort} onChange={(e) => set({ sort: e.target.value })} aria-label="Sort">
-            <option value="">Rank by total citations</option>
-            <option value="peryear">Rank by citations per year</option>
-          </select>
-        ) : null}
-
-        {params.mode === "rabbithole" && data?.seeds?.length ? (
-          <select value={params.seedKey} onChange={(e) => set({ seedKey: e.target.value })} aria-label="Starting paper">
-            <option value="">Your 3 most recent likes</option>
-            {data.seeds.map((s) => (
-              <option key={s.key} value={s.key}>
-                {s.title.length > 80 ? s.title.slice(0, 77) + "…" : s.title}
-              </option>
-            ))}
-          </select>
-        ) : null}
-
         <div className="segmented" role="group" aria-label="View">
-          <button className={view === "list" ? "active" : ""} aria-pressed={view === "list"} onClick={() => changeView("list")}>
-            List
+          <button className={view === "list" ? "active" : ""} aria-pressed={view === "list"} aria-label="List" title="List" onClick={() => changeView("list")}>
+            ☰
           </button>
-          <button className={view === "swipe" ? "active" : ""} aria-pressed={view === "swipe"} onClick={() => changeView("swipe")}>
-            Swipe
+          <button className={view === "swipe" ? "active" : ""} aria-pressed={view === "swipe"} aria-label="Swipe" title="Swipe" onClick={() => changeView("swipe")}>
+            ⇆
           </button>
         </div>
         {DAILY.includes(params.mode) ? null : (
@@ -202,33 +176,58 @@ export default function Feed() {
       </div>
 
       {params.mode !== "rabbithole" && params.mode !== "foryou" ? (
-        <>
-          <div className="tabs scroll">
-            {groups.map((g) => (
-              <button
-                key={g.id}
-                className={`tab small g-${g.id}${selectedGroups.has(g.id) ? " active" : ""}`}
-                aria-pressed={selectedGroups.has(g.id)}
-                onClick={() => set({ group: toggleGroup(g.id), cat: "all" })}
-              >
-                {g.name}
-              </button>
-            ))}
-          </div>
-          {inGroup.length > 1 ? (
-            <div className="controls">
-              <MultiSelect
-                noun="categories"
-                options={categoryOptions}
-                selected={chosen}
-                onChange={(ids) => set({ cat: ids.size ? [...ids].join(",") : "all" })}
-              />
-            </div>
-          ) : null}
-        </>
+        <div className="tabs scroll">
+          {groups.map((g) => (
+            <button
+              key={g.id}
+              className={`tab small g-${g.id}${selectedGroups.has(g.id) ? " active" : ""}`}
+              aria-pressed={selectedGroups.has(g.id)}
+              onClick={() => set({ group: toggleGroup(g.id), cat: "all" })}
+            >
+              {g.name}
+            </button>
+          ))}
+        </div>
       ) : null}
 
-      {data?.mode === "timemachine" && data.year ? <h2 style={{ marginTop: 8 }}>{data.year}</h2> : null}
+      <div className="controls">
+        {params.mode !== "rabbithole" && params.mode !== "foryou" && inGroup.length > 1 ? (
+          <MultiSelect
+            noun="categories"
+            options={categoryOptions}
+            selected={chosen}
+            onChange={(ids) => set({ cat: ids.size ? [...ids].join(",") : "all" })}
+          />
+        ) : null}
+
+        {params.mode === "new" ? (
+          <select value={params.sort} onChange={(e) => set({ sort: e.target.value })} aria-label="Sort">
+            <option value="">Best fit</option>
+            <option value="buzz">Most buzz</option>
+          </select>
+        ) : null}
+
+        {params.mode === "classics" ? (
+          <select value={params.sort} onChange={(e) => set({ sort: e.target.value })} aria-label="Sort">
+            <option value="">Total citations</option>
+            <option value="peryear">Citations per year</option>
+          </select>
+        ) : null}
+
+        {params.mode === "rabbithole" && data?.seeds?.length ? (
+          <select className="grow" value={params.seedKey} onChange={(e) => set({ seedKey: e.target.value })} aria-label="Starting paper">
+            <option value="">Your 3 most recent likes</option>
+            {data.seeds.map((s) => (
+              <option key={s.key} value={s.key}>
+                {s.title.length > 80 ? s.title.slice(0, 77) + "…" : s.title}
+              </option>
+            ))}
+          </select>
+        ) : null}
+
+        {data?.mode === "timemachine" && data.year ? <span className="year">{data.year}</span> : null}
+      </div>
+
       {data?.warnings.map((w) => (
         <div key={w} className="warn">
           {w}

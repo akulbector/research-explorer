@@ -146,3 +146,24 @@ select { max-width: 100%; }
 .segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .segmented button { font: inherit; border: 0; background: var(--panel); color: var(--muted); padding: 6px 12px; cursor: pointer; }
 .segmented button.active { background: var(--text); color: var(--bg); }
+
+.controls.nowrap { flex-wrap: nowrap; }
+.controls .grow { flex: 1; min-width: 0; }
+.year { font-family: var(--serif); font-weight: 600; font-size: 1.15rem; }
+.segmented button { min-width: 38px; }
+
+/* Phones: keep the filters compact so the first paper starts near the top. */
+@media (max-width: 600px) {
+  html, body { font-size: 14px; }
+  .wrap { padding: 0 12px 64px; }
+  .top { gap: 12px; padding: 8px 0; margin-bottom: 10px; flex-wrap: nowrap; }
+  .brand { display: none; }
+  .nav { gap: 14px; }
+  .controls { gap: 6px; margin-bottom: 6px; }
+  .tabs { margin-bottom: 6px; }
+  select, .multi-button { padding: 5px 8px; }
+  .btn.icon { padding-top: 4px; padding-bottom: 4px; }
+  .segmented button { padding: 4px 10px; }
+  .card { padding: 12px 13px; }
+  h3 { font-size: 1rem; }
+}

@@ -77,9 +77,6 @@ export function SwipeDeck({
 
   return (
     <div className="deck">
-      <p className="info" title="Swipe or press → to upvote, ← to downvote">
-        {index + 1} / {papers.length}
-      </p>
       <div
         className="swipe"
         style={{
@@ -114,8 +111,8 @@ export function SwipeDeck({
         <button className="btn icon" onClick={() => vote(-1)} disabled={!canAct} aria-label="Downvote" title={canAct ? "Downvote" : "Sign in to use this"}>
           ▼
         </button>
-        <button className="btn" onClick={() => next()}>
-          Skip
+        <button className="btn" onClick={() => next()} title="Swipe or press → to upvote, ← to downvote">
+          Skip · {index + 1}/{papers.length}
         </button>
         <button className="btn icon" onClick={() => vote(1)} disabled={!canAct} aria-label="Upvote" title={canAct ? "Upvote" : "Sign in to use this"}>
           ▲
