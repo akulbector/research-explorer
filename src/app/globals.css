@@ -108,8 +108,9 @@ select { max-width: 100%; }
 
 .deck { max-width: 640px; margin: 0 auto; overflow-x: clip; }
 .swipe { position: relative; user-select: none; cursor: grab; }
-/* Horizontal finger moves drag the card; vertical ones scroll the page. */
-.swipe, .swipe * { touch-action: pan-y; }
+/* The card fits the screen, so every touch on it goes to the swipe code. With pan-y, a thumb drifting down
+   during a swipe let the browser take over the gesture (scroll or pull-to-refresh) and cancel the drag. */
+.swipe, .swipe * { touch-action: none; }
 .swipe-label { position: absolute; top: 12px; z-index: 1; padding: 4px 12px; border-radius: 8px; font-weight: 700; border: 2px solid; background: var(--panel); }
 .swipe-label.up { left: 12px; color: var(--good); border-color: var(--good); }
 .swipe-label.down { right: 12px; color: var(--bad); border-color: var(--bad); }
