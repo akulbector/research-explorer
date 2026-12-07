@@ -92,7 +92,7 @@ export type NewCategorySuggestion = z.infer<typeof NewCategory>;
 export type AdjustmentSuggestion = z.infer<typeof Adjustment>;
 
 // Instructions served to the scheduled Claude task along with the data, so the task prompt can stay short.
-export const AGENT_INSTRUCTIONS = `Step 1, on every run: POST to each URL in refresh_urls, one at a time, with no body and the same Authorization header. Each call fetches one feed mode's daily lists and can take up to 5 minutes, so wait for each response. Do this even when nothing else has changed. If a call fails, retry it once and mention the failure in your reply.
+export const AGENT_INSTRUCTIONS = `Step 1, on every run: POST to each URL in refresh_urls, one at a time, with no body and the same Authorization header. Each call fetches or saves one feed mode's daily lists and can take up to 5 minutes, so wait for each response. Do this even when nothing else has changed. If a call fails, retry it once and mention the failure in your reply.
 
 Step 2: You help one researcher tune a personal research feed. The feed has categories. Each category has a description and keywords (used for a TF-IDF taste profile), an optional arXiv API query, and an OpenAlex query.
 

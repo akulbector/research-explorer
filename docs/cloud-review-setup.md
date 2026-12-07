@@ -6,7 +6,7 @@ These steps are for a Claude Code session running in a cloud environment with th
 
 The app is deployed at `https://research-explorer-feed.vercel.app`. Three endpoints serve the review. All three require the header `Authorization: Bearer <AGENT_TOKEN>`:
 
-- `POST /api/agent/refresh?mode=classics` (also `rising` and `timemachine`) fetches that mode's daily lists from OpenAlex and saves them. The feed shows only these saved lists, so the task must call all three on every run. The context response lists the three URLs in `refresh_urls`, and its instructions tell the task to call them first.
+- `POST /api/agent/refresh?mode=<mode>` fetches and saves one mode's lists. Classics, Rising and Time machine show only these saved lists. For New, Rabbit hole and For you it saves the copy visitors see. The context response lists all six URLs in `refresh_urls`, and its instructions tell the task to call them first.
 - `GET /api/agent/context` returns instructions, the categories, the papers the owner added with their current placements, liked and disliked papers, previous suggestions, the last run, and the URL to post results to.
 - `POST /api/agent/suggestions` stores the review. Placements take effect right away, except ones the owner set by hand. New categories and changes to categories wait in the Library page until the owner accepts or dismisses them.
 

@@ -15,7 +15,7 @@ Classics, Rising and Time machine are fetched once a day by the scheduled Claude
 
 ## Access
 
-Anyone can open the site and read the feeds, library and categories. The buttons are disabled until you sign in with `APP_PASSWORD`. Visitors see the lists you last loaded and never trigger requests to the paper sources; every write needs your session.
+Anyone can open the site and read the feeds, library and categories. The buttons are disabled until you sign in with `APP_PASSWORD`. Visitors see the lists you last loaded or the daily copies the scheduled task saves, and never trigger requests to the paper sources; every write needs your session.
 
 ## Library and categories
 
@@ -28,7 +28,7 @@ Each added paper is placed in its closest category and becomes an example of it,
 A scheduled Claude task (run on a Claude subscription, not the API) can review the library:
 
 1. `GET /api/agent/context` with `Authorization: Bearer $AGENT_TOKEN` returns instructions, categories, added papers with their placements, liked and disliked papers, and the refresh URLs.
-2. The task first calls `POST /api/agent/refresh?mode=classics`, `rising` and `timemachine`, which fetch and save that day's lists for every category.
+2. The task first calls `POST /api/agent/refresh` for each mode. For `classics`, `rising` and `timemachine` this fetches and saves that day's lists for every category. For `new`, `rabbithole` and `foryou` it saves a copy for visitors; you still load those on demand when signed in.
 3. The task decides placements, new categories and changes to existing categories.
 4. `POST /api/agent/suggestions` with the same header stores them. Placements apply right away (except ones you set by hand). New categories and changes wait in the Library for you to accept or dismiss.
 

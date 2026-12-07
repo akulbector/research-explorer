@@ -10,6 +10,44 @@ export type DailyMode = (typeof DAILY_MODES)[number];
 // Keep a saved list for a few days so one failed run leaves the previous lists in place.
 const KEEP_SECONDS = 4 * 86400;
 
+// The scheduled task also saves a copy of these modes each day, so visitors always have a recent list.
+// The owner still loads them on demand.
+export const SNAPSHOT_MODES = ["new", "rabbithole", "foryou"] as const;
+export type SnapshotMode = (typeof SNAPSHOT_MODES)[number];
+export const REFRESH_MODES = [...DAILY_MODES, ...SNAPSHOT_MODES] as const;
+export type RefreshMode = (typeof REFRESH_MODES)[number];
+
+/** Saved copies of on-demand modes, read by visitors. */
+export function viewKey(mode: Mode, o: { cat?: string; sort?: string; year?: number; seed?: string; seedKey?: string }) {
+  return `view:${mode}:${o.cat ?? "all"}:${o.sort ?? ""}:${o.year ?? o.seed ?? ""}:${o.seedKey ?? ""}`;
+}
+export function latestViewKey(mode: Mode, cat?: string) {
+  return `view:${mode}:${cat ?? "all"}`;
+}
+export const VIEW_SECONDS = 60 * 60 * 24 * 60;
+
+/** Saves today's copy of an on-demand mode for visitors: all categories together, for each sort. */
+export async function refreshSnapshot(mode: SnapshotMode) {
+  const loadedAt = new Date().toISOString();
+  const warnings = new Set<string>();
+  let lists = 0;
+  let skipped = 0;
+  for (const sort of mode === "new" ? ["", "buzz"] : [""]) {
+    const opts = { sort: sort || undefined };
+    const res = await feed(mode, opts);
+    res.warnings.forEach((w) => warnings.add(w));
+    if (res.papers.length === 0 && res.warnings.length > 0) {
+      skipped++;
+      continue;
+    }
+    const saved = { ...res, loadedAt };
+    await putCache(viewKey(mode, opts), saved, VIEW_SECONDS);
+    if (!sort) await putCache(latestViewKey(mode), saved, VIEW_SECONDS);
+    lists++;
+  }
+  return { mode, lists, skipped, warnings: [...warnings] };
+}
+
 export function isDailyMode(mode: Mode): mode is DailyMode {
   return (DAILY_MODES as readonly string[]).includes(mode);
 }
