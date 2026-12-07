@@ -14,6 +14,24 @@ export async function react(paper: Paper, value: CardState) {
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Could not save");
 }
 
+/** "Smith et al.", "Smith and Jones" or "Smith". */
+export function shortAuthors(authors: string[] = []) {
+  const surname = (name: string) => name.trim().split(/\s+/).pop() ?? name;
+  return authors.length > 2
+    ? `${surname(authors[0])} et al.`
+    : authors.length === 2
+      ? `${surname(authors[0])} and ${surname(authors[1])}`
+      : (authors[0] ?? "");
+}
+
+/** Small mark for a paper's reaction, shown where the vote buttons are out of sight. */
+export function VoteMark({ state }: { state: CardState }) {
+  if (state === 1) return <span className="vote-mark good" title="Upvoted">▲</span>;
+  if (state === -1) return <span className="vote-mark bad" title="Downvoted">▼</span>;
+  if (state === 0) return <span className="vote-mark good" title="Already read">✓ Read</span>;
+  return null;
+}
+
 function fmt(n: number) {
   return n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(Math.round(n));
 }
@@ -33,13 +51,18 @@ type CardProps = {
   position?: string;
   /** Swipe view: vote handler for the buttons shown with a mouse, where swiping is awkward. */
   onVote?: (v: 1 | -1) => void;
+  /** List view: always show the whole card (the reading pane on wide screens). */
+  expanded?: boolean;
+  /** Reaction already saved for this paper. */
+  initialState?: CardState;
   /** Leave out the year, as in New, where every paper is from this week. */
   hideYear?: boolean;
 };
 
-export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group, onSkip, position, hideYear, onVote }: CardProps) {
-  const [state, setState] = useState<CardState>(null);
-  const [open, setOpen] = useState(false);
+export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group, onSkip, position, hideYear, onVote, expanded, initialState }: CardProps) {
+  const [state, setState] = useState<CardState>(initialState ?? null);
+  const [opened, setOpen] = useState(false);
+  const open = expanded || opened;
   const [perYear, setPerYear] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   // Swipe view: the abstract is cut to the space left on screen, and the full text opens in a sheet.
@@ -70,10 +93,8 @@ export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group
   }
 
   const authors = paper.authors ?? [];
-  const surname = (name: string) => name.trim().split(/\s+/).pop() ?? name;
-  const authorText =
-    authors.length > 2 ? `${surname(authors[0])} et al.` : authors.length === 2 ? `${surname(authors[0])} and ${surname(authors[1])}` : (authors[0] ?? "");
-  const done = !swipe && (state === -1 || state === 0);
+  const authorText = shortAuthors(authors);
+  const done = !swipe && !expanded && (state === -1 || state === 0);
   const lock = canAct ? undefined : "Sign in to use this";
 
   return (
@@ -82,7 +103,7 @@ export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group
       onClick={(e) => {
         // List view: a click anywhere but a link or button opens or closes the card (on desktop, closed
         // cards show only the title and meta line). Selecting text does not count as a click.
-        if (swipe || (e.target as HTMLElement).closest("a, button, dialog") || window.getSelection()?.toString()) return;
+        if (swipe || expanded || (e.target as HTMLElement).closest("a, button, dialog") || window.getSelection()?.toString()) return;
         setOpen(!open);
       }}
     >
@@ -115,6 +136,7 @@ export function PaperCard({ paper, onRabbitHole, canAct, swipe, onReacted, group
         ) : null}
         {paper.hf ? <span className="chip">Hugging Face ▲{paper.hf}</span> : null}
         {paper.bsky ? <span className="chip">Bluesky {fmt(paper.bsky)}</span> : null}
+        {swipe || expanded ? null : <VoteMark state={state} />}
       </div>
       {paper.similarTo ? (
         <div className="note one-line" title={paper.similarTo}>

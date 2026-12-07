@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PaperCard } from "@/components/paper-card";
 import { GroupBar } from "@/components/group-bar";
+import { Reader, useWide } from "@/components/reader";
 import { SwipeDeck } from "@/components/swipe-deck";
 import { useOwner } from "@/lib/owner";
 import type { Group } from "@/lib/groups";
@@ -52,6 +53,7 @@ function syncUrl(p: Params) {
 
 export default function Feed() {
   const [params, setParams] = useState<Params | null>(null);
+  const wide = useWide();
   const [cats, setCats] = useState<Category[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [data, setData] = useState<FeedResponse | null>(null);
@@ -262,6 +264,15 @@ export default function Feed() {
               canAct={owner === true}
               onRabbitHole={rabbitHole}
               groupOf={(p) => groupOfName.get(p.category ?? "")}
+            />
+          ) : wide && data.papers.length ? (
+            <Reader
+              key={data.papers[0].key}
+              papers={data.papers}
+              canAct={owner === true}
+              onRabbitHole={rabbitHole}
+              groupOf={(p) => groupOfName.get(p.category ?? "")}
+              hideYear={params.mode === "new"}
             />
           ) : (
             data.papers.map((p) => (

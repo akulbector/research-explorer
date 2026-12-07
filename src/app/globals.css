@@ -192,3 +192,26 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / 0.5); }
   .card { padding: 12px 13px; }
   h3 { font-size: 1rem; }
 }
+
+/* Reactions on list rows whose buttons are hidden. */
+.vote-mark { font-size: 0.8rem; font-weight: 600; }
+.vote-mark.good { color: var(--good); }
+.vote-mark.bad { color: var(--bad); }
+
+/* List view on wide screens: titles on the left, the selected paper on the right. */
+.wrap:has(.reader) { max-width: 1280px; }
+.reader { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px; align-items: start; }
+.reader-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.reader-list li { border-bottom: 1px solid var(--line); }
+.reader-row { display: block; width: 100%; text-align: left; background: none; border: 0; border-left: 3px solid transparent; color: var(--text); font: inherit; padding: 12px 14px; cursor: pointer; }
+.reader-row:hover { background: var(--panel); }
+.reader-row.active { background: var(--panel); border-left-color: var(--text); }
+.reader-row.faded { opacity: 0.55; }
+.reader-title { display: block; font-family: var(--serif); font-weight: 600; font-size: 1.02rem; line-height: 1.35; }
+.reader-row .meta { margin: 6px 0 0; }
+.reader-pane { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
+.reader-pane .card { margin-bottom: 8px; padding: 20px 24px; cursor: auto; }
+.reader-pane .card h3 { font-size: 1.25rem; line-height: 1.35; }
+.reader-pane .abstract { max-width: 70ch; line-height: 1.65; }
+.reader-keys { color: var(--muted); font-size: 0.8rem; margin: 6px 2px; }
+kbd { font-family: var(--sans); font-size: 0.75rem; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--chip); }
