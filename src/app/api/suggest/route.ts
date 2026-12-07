@@ -33,6 +33,7 @@ export async function POST(req: Request) {
           arxiv: s.payload.arxiv_query,
           openalex: s.payload.openalex_query,
           openalexTopics: s.payload.topic_id ? [s.payload.topic_id] : [],
+          ...(s.payload.groups?.length ? { groups: s.payload.groups } : {}),
           enabled: true,
           position: cats.length,
         };

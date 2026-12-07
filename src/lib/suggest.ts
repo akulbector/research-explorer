@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { getCategories, getPlacements, getRated, q, setPlacement, upsertPaper } from "./db";
+import { GROUPS } from "./groups";
 import { parseArxivQuery } from "./sources/arxiv";
 import { workById } from "./sources/openalex";
 import { buildProfile, scorePaper } from "./taste";
@@ -60,6 +61,7 @@ export const NewCategory = z.object({
   arxiv_query: z.string().max(600).nullable(),
   openalex_query: z.string().max(400).nullable(),
   topic_id: z.string().optional(),
+  groups: z.array(z.string()).max(3).default([]),
   why: z.string().max(800),
   liked_examples: z.array(z.string()).max(10).default([]),
   example_keys: z.array(z.string()).max(30).default([]),
@@ -110,8 +112,8 @@ Query syntax:
 Write short, plain descriptions and reasons. Put titles of the liked papers that support a new category in liked_examples.
 
 POST JSON to the suggestions URL with this shape:
-{"summary": string, "new_categories": [{"name", "description", "keywords": [string], "arxiv_query": string|null, "openalex_query": string|null, "why", "liked_examples": [string], "example_keys": [string]}], "adjustments": [{"category_id", "add_keywords": [string], "remove_keywords": [string], "new_description": string|null, "new_arxiv_query": string|null, "new_openalex_query": string|null, "why"}], "placements": [{"key", "category_id": string|null, "why"}]}
-A new category needs an arxiv_query, an openalex_query, or both.
+{"summary": string, "new_categories": [{"name", "description", "keywords": [string], "arxiv_query": string|null, "openalex_query": string|null, "groups": [string], "why", "liked_examples": [string], "example_keys": [string]}], "adjustments": [{"category_id", "add_keywords": [string], "remove_keywords": [string], "new_description": string|null, "new_arxiv_query": string|null, "new_openalex_query": string|null, "why"}], "placements": [{"key", "category_id": string|null, "why"}]}
+A new category needs an arxiv_query, an openalex_query, or both. Put it in one or two of the groups listed under groups, by id (the feed filters by group). Use an empty list only when no group fits.
 Placements take effect right away. New categories and adjustments wait for the person to accept them. Posting replaces any suggestions the person has not yet accepted or dismissed.`;
 
 export async function agentContext() {
@@ -133,6 +135,7 @@ export async function agentContext() {
   return {
     instructions: AGENT_INSTRUCTIONS,
     last_run: await lastAgentRun(),
+    groups: GROUPS,
     categories: cats.map((c) => ({
       id: c.id,
       name: c.name,
@@ -171,6 +174,7 @@ export async function storeSuggestions(input: z.infer<typeof SuggestionsInput>) 
   for (const c of input.new_categories) {
     if (c.arxiv_query && !parseArxivQuery(c.arxiv_query)) c.arxiv_query = null;
     if (!c.arxiv_query && !c.openalex_query && !c.topic_id) continue;
+    c.groups = c.groups.filter((g) => GROUPS.some((x) => x.id === g));
     await q(`INSERT INTO $S.suggestions (kind, payload) VALUES ('new', $1)`, [JSON.stringify(c)]);
     n++;
   }

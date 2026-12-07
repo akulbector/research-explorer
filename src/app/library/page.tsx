@@ -6,6 +6,7 @@ import type { StoredSuggestion, TopicSuggestion, AgentRun } from "@/lib/suggest"
 import { useOwner } from "@/lib/owner";
 import { extractPdf } from "@/lib/pdf";
 import type { Category } from "@/lib/types";
+import { GROUPS } from "@/lib/groups";
 
 type AddResult = { input: string; ok: boolean; title?: string; category?: string | null; why?: string | null; error?: string };
 
@@ -193,6 +194,12 @@ export default function Library() {
             <>
               <h3>New category: {s.payload.name}</h3>
               <p className="small">{s.payload.description}</p>
+              <p className="small muted">
+                Group:{" "}
+                {s.payload.groups?.length
+                  ? s.payload.groups.map((g) => GROUPS.find((x) => x.id === g)?.name ?? g).join(", ")
+                  : "Other (choose one on the Categories page after accepting)"}
+              </p>
               <p className="note">{s.payload.why}</p>
               {s.payload.liked_examples?.length ? <p className="small muted">Examples: {s.payload.liked_examples.join("; ")}</p> : null}
               <p className="small muted">
