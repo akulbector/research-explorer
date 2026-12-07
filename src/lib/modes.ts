@@ -219,8 +219,16 @@ async function modeNew(ctx: Ctx): Promise<Partial<FeedResponse>> {
     (p) => 0.06 * Math.log1p(p.hf ?? 0) + 0.04 * Math.log1p(p.bsky ?? 0),
     (p) => allowed.get(p.key),
   );
-  const sortBy = ctx.opts.sort === "buzz" ? (p: Paper) => (p.hf ?? 0) * 3 + (p.bsky ?? 0) + (p.score ?? 0) : (p: Paper) => p.score ?? 0;
-  ranked.sort((a, b) => sortBy(b) - sortBy(a));
+  if (ctx.opts.sort === "buzz") {
+    // Buzz ranks only by Hugging Face upvotes and Bluesky activity, so papers with none are left out.
+    const buzzOf = (p: Paper) => (p.hf ?? 0) * 3 + (p.bsky ?? 0);
+    const buzzed = ranked.filter((p) => buzzOf(p) > 0).sort((a, b) => buzzOf(b) - buzzOf(a));
+    return {
+      papers: dedupeTitles(buzzed).slice(0, 80),
+      info: buzzed.length ? undefined : "No papers in these categories have Hugging Face or Bluesky activity this week.",
+    };
+  }
+  ranked.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
   return {
     papers: dedupeTitles(ranked).slice(0, 80),
     info: `${fresh.length} papers from the last 7 days (${arxivPapers.length} from arXiv before category filtering).`,
