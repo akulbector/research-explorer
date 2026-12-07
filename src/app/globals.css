@@ -82,7 +82,6 @@ input[type="number"] { width: 90px; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
 .chip { background: var(--chip); border-radius: 999px; padding: 1px 9px; font-size: 0.8rem; color: var(--muted); }
 .chip.cat { background: var(--accent-soft); color: var(--accent); }
-.meta .pdf-link { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
 .chip.toggle { font: inherit; font-size: 0.8rem; border: 0; cursor: pointer; }
 .abstract { font-size: 0.93rem; color: var(--text); margin: 6px 0; }
 .abstract.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
