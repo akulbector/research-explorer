@@ -77,9 +77,8 @@ export function SwipeDeck({
 
   return (
     <div className="deck">
-      <p className="info">
-        {index + 1} of {papers.length}. Swipe right or press → to upvote, swipe left or press ← to downvote.
-        {canAct ? "" : " Sign in to save your votes."}
+      <p className="info" title="Swipe or press → to upvote, ← to downvote">
+        {index + 1} / {papers.length}
       </p>
       <div
         className="swipe"

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PaperCard } from "@/components/paper-card";
+import { MultiSelect } from "@/components/multi-select";
 import { SwipeDeck } from "@/components/swipe-deck";
 import { useOwner } from "@/lib/owner";
 import type { Group } from "@/lib/groups";
@@ -118,6 +119,15 @@ export default function Feed() {
   // Chip colour for a paper: the first group of its category.
   const groupOfName = new Map(cats.map((c) => [c.name, c.groups?.[0] ?? "other"]));
   const selectedGroups = new Set(params.group.split(","));
+  // Categories of the selected groups, listed under their group. A category in two selected groups is listed under the first.
+  const listed = new Set<string>();
+  const categoryOptions = groups
+    .filter((g) => selectedGroups.has(g.id))
+    .flatMap((g) =>
+      cats
+        .filter((c) => c.groups?.includes(g.id) && !listed.has(c.id) && listed.add(c.id))
+        .map((c) => ({ id: c.id, label: c.name, section: selectedGroups.size > 1 ? g.name : undefined })),
+    );
   const inGroup = cats.filter((c) => c.groups?.some((g) => selectedGroups.has(g)));
   // Adds or removes a group. At least one group stays selected.
   const toggleGroup = (id: string) => {
@@ -128,13 +138,6 @@ export default function Feed() {
     return groups.filter((g) => next.has(g.id)).map((g) => g.id).join(",") || id;
   };
   const chosen = new Set(params.cat === "all" ? [] : params.cat.split(","));
-  // Adds or removes a category from the selection; removing the last one goes back to the whole group.
-  const toggle = (id: string) => {
-    const next = new Set(chosen);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    return next.size ? [...next].join(",") : "all";
-  };
 
   return (
     <main>
@@ -151,14 +154,6 @@ export default function Feed() {
           ))}
         </select>
 
-        <div className="row" role="group" aria-label="View">
-          <button className={`tab small${view === "list" ? " active" : ""}`} onClick={() => changeView("list")}>
-            List
-          </button>
-          <button className={`tab small${view === "swipe" ? " active" : ""}`} onClick={() => changeView("swipe")}>
-            Swipe
-          </button>
-        </div>
 
         {params.mode === "new" ? (
           <select value={params.sort} onChange={(e) => set({ sort: e.target.value })} aria-label="Sort">
@@ -185,6 +180,14 @@ export default function Feed() {
           </select>
         ) : null}
 
+        <div className="segmented" role="group" aria-label="View">
+          <button className={view === "list" ? "active" : ""} aria-pressed={view === "list"} onClick={() => changeView("list")}>
+            List
+          </button>
+          <button className={view === "swipe" ? "active" : ""} aria-pressed={view === "swipe"} onClick={() => changeView("swipe")}>
+            Swipe
+          </button>
+        </div>
         {DAILY.includes(params.mode) ? null : (
           <button
             className="btn"
@@ -204,6 +207,7 @@ export default function Feed() {
               <button
                 key={g.id}
                 className={`tab small g-${g.id}${selectedGroups.has(g.id) ? " active" : ""}`}
+                aria-pressed={selectedGroups.has(g.id)}
                 onClick={() => set({ group: toggleGroup(g.id), cat: "all" })}
               >
                 {g.name}
@@ -211,16 +215,13 @@ export default function Feed() {
             ))}
           </div>
           {inGroup.length > 1 ? (
-            <div className="tabs scroll sub">
-              {[{ id: "all", name: selectedGroups.size > 1 ? "All in these groups" : "All in this group" }, ...inGroup].map((c) => (
-                <button
-                  key={c.id}
-                  className={`tab small${(c.id === "all" ? params.cat === "all" : chosen.has(c.id)) ? " active" : ""}`}
-                  onClick={() => set({ cat: c.id === "all" ? "all" : toggle(c.id) })}
-                >
-                  {c.name}
-                </button>
-              ))}
+            <div className="controls">
+              <MultiSelect
+                noun="categories"
+                options={categoryOptions}
+                selected={chosen}
+                onChange={(ids) => set({ cat: ids.size ? [...ids].join(",") : "all" })}
+              />
             </div>
           ) : null}
         </>
@@ -234,14 +235,10 @@ export default function Feed() {
       ))}
       {error ? <div className="warn">{error}</div> : null}
       {loading ? (
-        <div className="spinner">Loading papers. The first load of a mode can take up to a minute while sources are fetched.</div>
+        <div className="spinner">Loading…</div>
       ) : data ? (
         <>
-          {data.info && view === "list" ? <p className="info">{data.info}</p> : null}
-          {data.loadedAt && (DAILY.includes(data.mode) || owner === false) ? (
-            <p className="info">Fetched {new Date(data.loadedAt).toLocaleString()}.</p>
-          ) : null}
-          {data.papers.length === 0 ? <p className="muted">No papers here yet.</p> : null}
+          {data.papers.length === 0 ? <p className="muted">{data.info ?? "No papers."}</p> : null}
           {view === "swipe" && data.papers.length ? (
             <SwipeDeck papers={data.papers} canAct={owner === true} onRabbitHole={rabbitHole} groupOf={(p) => groupOfName.get(p.category ?? "")} />
           ) : (

@@ -31,7 +31,7 @@ export function Nav() {
         </form>
       ) : owner === false ? (
         <span className="small muted">
-          Read-only. <Link href={`/login?next=${encodeURIComponent(path)}`}>Sign in</Link>
+          <Link href={`/login?next=${encodeURIComponent(path)}`}>Sign in</Link>
         </span>
       ) : null}
     </header>
