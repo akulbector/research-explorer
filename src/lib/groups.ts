@@ -4,12 +4,12 @@ export type Group = { id: string; name: string };
 
 // Groups of categories. A category can be in more than one group.
 export const GROUPS: Group[] = [
-  { id: "stats", name: "Statistics" },
-  { id: "ml", name: "Machine learning" },
-  { id: "decisions", name: "Decisions and operations" },
-  { id: "life", name: "Life sciences" },
-  { id: "health", name: "Health and training" },
-  { id: "research", name: "Research on research" },
+  { id: "stats", name: "Stats" },
+  { id: "ml", name: "ML" },
+  { id: "decisions", name: "Algos" },
+  { id: "life", name: "Bio" },
+  { id: "health", name: "Health" },
+  { id: "research", name: "Meta" },
 ];
 
 // Categories with no groups set yet get these. Categories in neither list go under "Other".
