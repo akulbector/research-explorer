@@ -8,13 +8,13 @@ import { useOwner } from "@/lib/owner";
 import type { Group } from "@/lib/groups";
 import type { Category, FeedResponse, Mode, Paper } from "@/lib/types";
 
-const MODES: { id: Mode; label: string; hint: string }[] = [
-  { id: "new", label: "New", hint: "last 7 days" },
-  { id: "classics", label: "Classics", hint: "most cited" },
-  { id: "timemachine", label: "Time machine", hint: "a random year, picked each day" },
-  { id: "rising", label: "Rising", hint: "last 3 years" },
-  { id: "rabbithole", label: "Rabbit hole", hint: "citations of your likes" },
-  { id: "foryou", label: "For you", hint: "recommended from your likes" },
+const MODES: { id: Mode; label: string }[] = [
+  { id: "new", label: "New" },
+  { id: "classics", label: "Classics" },
+  { id: "timemachine", label: "Time machine" },
+  { id: "rising", label: "Rising" },
+  { id: "rabbithole", label: "Rabbit hole" },
+  { id: "foryou", label: "For you" },
 ];
 
 // Fetched once a day by the scheduled cloud task. The feed only shows the saved lists.
@@ -150,7 +150,7 @@ export default function Feed() {
         >
           {MODES.map((m) => (
             <option key={m.id} value={m.id}>
-              {m.label}: {m.hint}
+              {m.label}
             </option>
           ))}
         </select>
