@@ -1,6 +1,6 @@
 import { groupsWith } from "./groups";
 import { getCategories, getCache, putCache, q } from "./db";
-import { feed } from "./modes";
+import { feed, pickTimeMachinePeriod } from "./modes";
 import type { FeedResponse, Mode } from "./types";
 
 // These modes query OpenAlex for every category, so the scheduled cloud task fetches them once a day
@@ -66,16 +66,12 @@ export async function getDaily(mode: DailyMode, cat?: string, sort?: string) {
   return getCache<FeedResponse>(dailyKey(mode, cat, sort));
 }
 
-export type RefreshResult = { mode: DailyMode; lists: number; skipped: number; year?: number; warnings: string[] };
+export type RefreshResult = { mode: DailyMode; lists: number; skipped: number; year?: number; month?: number; warnings: string[] };
 
 /** Builds and saves the lists for one mode: all categories together, then each category, for every sort. */
 export async function refreshDaily(mode: DailyMode): Promise<RefreshResult> {
   const cats = (await getCategories()).filter((c) => c.enabled);
-  let year: number | undefined;
-  if (mode === "timemachine") {
-    const now = new Date().getFullYear();
-    year = 1960 + Math.floor(Math.random() * (now - 4 - 1960 + 1));
-  }
+  const { year, month } = mode === "timemachine" ? pickTimeMachinePeriod() : { year: undefined, month: undefined };
   const loadedAt = new Date().toISOString();
   const warnings = new Set<string>();
   let lists = 0;
@@ -83,7 +79,7 @@ export async function refreshDaily(mode: DailyMode): Promise<RefreshResult> {
   // The "all" list runs first and fills the per-category OpenAlex cache that the category lists reuse.
   for (const cat of ["all", ...groupsWith(cats).map((g) => `g:${g.id}`), ...cats.map((c) => c.id)]) {
     for (const sort of sortsFor(mode)) {
-      const res = await feed(mode, { cat, sort, year });
+      const res = await feed(mode, { cat, sort, year, month });
       res.warnings.forEach((w) => warnings.add(w));
       // Do not replace a saved list with an empty one from a failed fetch.
       if (res.papers.length === 0 && res.warnings.length > 0) {
@@ -94,7 +90,7 @@ export async function refreshDaily(mode: DailyMode): Promise<RefreshResult> {
       lists++;
     }
   }
-  const result: RefreshResult = { mode, lists, skipped, year, warnings: [...warnings] };
+  const result: RefreshResult = { mode, lists, skipped, year, month, warnings: [...warnings] };
   await q(`INSERT INTO $S.meta (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [
     `daily:${mode}`,
     JSON.stringify({ ...result, at: loadedAt }),

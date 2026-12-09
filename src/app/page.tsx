@@ -6,6 +6,7 @@ import { GroupBar } from "@/components/group-bar";
 import { Reader, useWide } from "@/components/reader";
 import { SwipeDeck } from "@/components/swipe-deck";
 import { useOwner } from "@/lib/owner";
+import { periodLabel } from "@/lib/period";
 import type { Group } from "@/lib/groups";
 import type { Category, FeedResponse, Mode, Paper } from "@/lib/types";
 
@@ -238,7 +239,7 @@ export default function Feed() {
             </select>
           ) : null}
 
-          {data?.mode === "timemachine" && data.year ? <span className="year">{data.year}</span> : null}
+          {data?.mode === "timemachine" && data.year ? <span className="year">{periodLabel(data.year, data.month)}</span> : null}
         </div>
       ) : null}
 

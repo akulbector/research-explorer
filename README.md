@@ -6,7 +6,7 @@ A personal research feed. It pulls papers from arXiv, OpenAlex and Semantic Scho
 
 - **New**: the last 7 days. arXiv (one combined query over every category's arXiv query) plus recent OpenAlex works, ranked by fit to your taste profile, with Hugging Face upvotes and Bluesky engagement. Can also sort by buzz.
 - **Classics**: the most-cited OpenAlex works in each category, with no date filter. Papers are ranked within their category, so large fields don't crowd out small ones. Papers you have reacted to are skipped.
-- **Time machine**: the most-cited works from one year, picked at random each day.
+- **Time machine**: the most-cited works from one period, picked at random each day: a year from 1960 to 2004, or a single month from 2005 on.
 - **Rising**: works from the last 3 years ranked by citations per year since publication.
 - **Rabbit hole**: references and citations of the papers you liked, from Semantic Scholar. Papers connected to several of your likes rank higher.
 - **For you**: Semantic Scholar recommendations from your likes and dislikes.

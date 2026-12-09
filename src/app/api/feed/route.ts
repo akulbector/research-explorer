@@ -20,6 +20,7 @@ export async function GET(req: Request) {
     cat: u.searchParams.get("cat") ?? undefined,
     seed: u.searchParams.get("seed") ?? undefined,
     year: Number(u.searchParams.get("year")) || undefined,
+    month: Number(u.searchParams.get("month")) || undefined,
     sort: u.searchParams.get("sort") ?? undefined,
     seedKey: u.searchParams.get("seedKey") ?? undefined,
   };

@@ -6,9 +6,11 @@ import { recentBuzz } from "./sources/buzz";
 import { BudgetError, works } from "./sources/openalex";
 import { s2Citations, s2Id, s2Recommend, s2References } from "./sources/s2";
 import { buildProfile, scorePaper, seededRandom } from "./taste";
+import { periodLabel } from "./period";
 import type { Category, FeedResponse, Mode, Paper } from "./types";
 
-export type FeedOptions = { cat?: string; seed?: string; year?: number; sort?: string; seedKey?: string };
+
+export type FeedOptions = { cat?: string; seed?: string; year?: number; month?: number; sort?: string; seedKey?: string };
 
 export function hash(s: string) {
   let h = 2166136261;
@@ -264,21 +266,33 @@ async function modeClassics(ctx: Ctx): Promise<Partial<FeedResponse>> {
   };
 }
 
-async function modeTimeMachine(ctx: Ctx): Promise<Partial<FeedResponse>> {
+// Time machine shows one year, or one month of a year from MONTHS_FROM on. Before that, few papers
+// per category fall in any one month, and many older records carry only a year (OpenAlex then dates
+// them January 1), so a month would be thin and lopsided.
+export const MONTHS_FROM = 2005;
+
+export function pickTimeMachinePeriod(rnd: () => number = Math.random) {
   const now = new Date().getFullYear();
-  let year = ctx.opts.year;
-  if (!year) {
-    const rnd = seededRandom(`${today()}:${ctx.opts.seed ?? "0"}`);
-    year = 1960 + Math.floor(rnd() * (now - 4 - 1960 + 1));
-  }
+  const year = 1960 + Math.floor(rnd() * (now - 4 - 1960 + 1));
+  return { year, month: year >= MONTHS_FROM ? 1 + Math.floor(rnd() * 12) : undefined };
+}
+
+
+async function modeTimeMachine(ctx: Ctx): Promise<Partial<FeedResponse>> {
+  let { year, month } = ctx.opts;
+  if (!year) ({ year, month } = pickTimeMachinePeriod(seededRandom(`${today()}:${ctx.opts.seed ?? "0"}`)));
   const y = year;
+  const m = month && month >= 1 && month <= 12 ? month : undefined;
+  const mm = String(m ?? 1).padStart(2, "0");
+  const lastDay = m ? new Date(Date.UTC(y, m, 0)).getUTCDate() : 0;
+  const filters = m ? [`from_publication_date:${y}-${mm}-01`, `to_publication_date:${y}-${mm}-${lastDay}`] : [`publication_year:${y}`];
   const lists = await perCategory(ctx.cats, ctx.warn, (c) =>
-    cached(`oa:tm:${c.id}:${catQueryKey(c)}:${y}`, 30 * 86400, async () =>
+    cached(`oa:tm:${c.id}:${catQueryKey(c)}:${y}${m ? `-${mm}` : ""}`, 30 * 86400, async () =>
       (
         await works({
           search: c.openalex,
           topics: c.openalexTopics,
-          filters: [`publication_year:${y}`],
+          filters,
           sort: "cited_by_count:desc",
           perPage: 25,
         })
@@ -286,10 +300,12 @@ async function modeTimeMachine(ctx: Ctx): Promise<Partial<FeedResponse>> {
     ),
   );
   const papers = await mergeByRank(ctx, lists, (p) => p.citations ?? 0, 60);
+  const when = periodLabel(y, m);
   return {
     year: y,
+    month: m,
     papers,
-    info: papers.length < 10 ? `Not much indexed for ${y} in these categories.` : `The most-cited papers from ${y} in your categories.`,
+    info: papers.length < 10 ? `Not much indexed for ${when} in these categories.` : `The most-cited papers from ${when} in your categories.`,
   };
 }
 
@@ -396,5 +412,5 @@ export async function feed(mode: Mode, opts: FeedOptions): Promise<FeedResponse>
     foryou: modeForYou,
   };
   const res = await fns[mode](ctx);
-  return { mode, papers: res.papers ?? [], info: res.info, year: res.year, seeds: res.seeds, warnings: ctx.warn.list };
+  return { mode, papers: res.papers ?? [], info: res.info, year: res.year, month: res.month, seeds: res.seeds, warnings: ctx.warn.list };
 }

@@ -53,6 +53,8 @@ export type FeedResponse = {
   info?: string;
   warnings: string[];
   year?: number;
+  /** Time machine only: 1-12 when the list covers one month of `year`. */
+  month?: number;
   seeds?: { key: string; title: string }[];
   /** When the owner last loaded this list. Set on lists served from the saved copy. */
   loadedAt?: string;
