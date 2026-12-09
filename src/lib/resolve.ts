@@ -21,7 +21,7 @@ function blockedHost(host: string) {
 
 type PageMeta = { title?: string; description?: string; doi?: string; arxiv?: string };
 
-async function pageMeta(url: string): Promise<PageMeta> {
+async function pageMeta(url: string, maxBytes = 400_000): Promise<PageMeta> {
   const u = new URL(url);
   if (!/^https?:$/.test(u.protocol) || blockedHost(u.hostname)) return {};
   const res = await fetch(u, {
@@ -30,7 +30,7 @@ async function pageMeta(url: string): Promise<PageMeta> {
     signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok || !(res.headers.get("content-type") ?? "").includes("html")) return {};
-  const html = (await res.text()).slice(0, 400_000);
+  const html = (await res.text()).slice(0, maxBytes);
   const meta = (name: string) => {
     const re = new RegExp(`<meta[^>]+(?:name|property)=["']${name}["'][^>]*>`, "i");
     const tag = html.match(re)?.[0];
@@ -83,9 +83,26 @@ async function byDoi(doi: string): Promise<Paper | null> {
   return (await s2Paper(`DOI:${doi}`).catch(() => null)) ?? (await workById(`doi:${doi}`).catch(() => null));
 }
 
+function youtubeId(url: string) {
+  return url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/i)?.[1];
+}
+
+// A YouTube video: title and channel from oEmbed (no key needed), description from the page, whose
+// meta tags sit past the first megabyte. Never matched against paper indexes.
+async function byYoutube(id: string): Promise<Paper> {
+  const url = `https://www.youtube.com/watch?v=${id}`;
+  const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`, { signal: AbortSignal.timeout(10_000) });
+  if (!res.ok) throw new Error(`YouTube has no public video ${id} (${res.status})`);
+  const o = (await res.json()) as { title: string; author_name?: string };
+  const m = await pageMeta(url, 3_000_000).catch(() => ({}) as PageMeta);
+  return { key: `yt:${id}`, title: o.title, abstract: m.description, url, authors: o.author_name ? [o.author_name] : undefined, venue: "YouTube", source: "web" };
+}
+
 export async function resolveLink(input: string): Promise<Paper> {
   const s = input.trim();
   let p: Paper | null = null;
+  const yt = youtubeId(s);
+  if (yt) return withTopics(await byYoutube(yt));
   const arxiv = arxivIdFromUrl(s);
   if (arxiv) p = await byArxiv(arxiv);
   const s2 = s.match(/semanticscholar\.org\/paper\/(?:[^/]+\/)?([0-9a-f]{40})/i)?.[1];
