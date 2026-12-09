@@ -36,10 +36,24 @@ async function pageMeta(url: string): Promise<PageMeta> {
     const tag = html.match(re)?.[0];
     return tag?.match(/content=["']([^"']*)["']/i)?.[1]?.trim();
   };
+  const named: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ", rsquo: "\u2019", lsquo: "\u2018", rdquo: "\u201d", ldquo: "\u201c", ndash: "\u2013", mdash: "\u2014", hellip: "\u2026" };
   const decode = (s?: string) =>
-    s?.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+    s
+      ?.replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+      .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+      .replace(/&([a-z]+);/gi, (e, n) => named[n.toLowerCase()] ?? e);
+  // Drop a site name the page puts before or after its title ("Post | Blog", "Site.org - Post").
+  const site = [decode(meta("og:site_name")), u.hostname.replace(/^www\./, "")].filter(Boolean).map((x) => x!.toLowerCase());
+  const stripSite = (t?: string) => {
+    if (!t) return t;
+    const parts = t.split(/\s+[|\-\u2013\u2014\u00b7:]\s+/);
+    if (parts.length < 2) return t;
+    if (site.includes(parts[parts.length - 1].toLowerCase())) return t.slice(0, t.lastIndexOf(parts[parts.length - 1])).replace(/\s+[|\-\u2013\u2014\u00b7:]\s*$/, "").trim();
+    if (site.includes(parts[0].toLowerCase())) return t.slice(parts[0].length).replace(/^\s*[|\-\u2013\u2014\u00b7:]\s+/, "").trim();
+    return t;
+  };
   return {
-    title: decode(meta("citation_title") || meta("dc.title") || meta("og:title") || html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]?.trim()),
+    title: stripSite(decode(meta("citation_title") || meta("dc.title") || meta("og:title") || html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]?.trim())),
     description: decode(meta("citation_abstract") || meta("description") || meta("og:description")),
     doi: meta("citation_doi") ? doiFrom(meta("citation_doi")!) : undefined,
     arxiv: meta("citation_arxiv_id") || undefined,
@@ -110,11 +124,15 @@ function norm(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
+// Most words of each title appear in the other, so a longer title that merely contains this one
+// (a paper commenting on a blog post, say) is not taken as the same work.
 function similar(a: string, b: string) {
-  const A = new Set(norm(a).split(" "));
-  const B = norm(b).split(" ");
-  const hit = B.filter((w) => A.has(w)).length;
-  return hit / Math.max(B.length, 1) > 0.7;
+  const covered = (x: string, y: string) => {
+    const X = new Set(norm(x).split(" "));
+    const Y = norm(y).split(" ");
+    return Y.filter((w) => X.has(w)).length / Math.max(Y.length, 1);
+  };
+  return covered(a, b) > 0.7 && covered(b, a) > 0.7;
 }
 
 export async function resolvePdf(input: PdfInput): Promise<Paper> {
